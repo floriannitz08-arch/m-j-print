@@ -2,6 +2,7 @@
 (() => {
 const MAX_CART=20, MAX_BYTES=28*1024*1024;
 let cart=[], editId=null, lastRequest=null, serverAvailable=false, submitting=false;
+const quoteUIAllowed=()=>!studioPreviewOnly&&(!studioHosted||serverAvailable);
 const copy=v=>JSON.parse(JSON.stringify(v));
 const totalQty=s=>sizes.reduce((n,k)=>n+(s.qty[k]||0),0);
 const amount=s=>Math.round(products[s.product][1]*100)*totalQty(s);
@@ -16,27 +17,27 @@ function cleanedProject(s){const p=copy(s);p.selected=null;p.view='front';for(co
 function thumbnail(project){
  const previous=state;try{state={...project,view:'front',selected:null};const c=document.createElement('canvas');c.width=c.height=600;draw(c.getContext('2d'),true);return c.toDataURL('image/webp',.8)}finally{state=previous}
 }
-function setEdit(id){editId=id;$('cartEditNote').hidden=!id;$('cartAdd').textContent=id?'Warenkorb aktualisieren':'In den Warenkorb';$('request').textContent=id?'Aktualisieren und anfragen':'Direkt anfragen'}
+function setEdit(id){editId=id;$('cartEditNote').hidden=!id;$('cartAdd').textContent=id?tr('Warenkorb aktualisieren'):tr('In den Warenkorb');$('request').textContent=id?tr('Aktualisieren und anfragen'):tr('Direkt anfragen')}
 function renderCart(){
  $('cartCount').textContent=String(cart.length);
- $('cartQty').textContent=totalCart()+' Stück';$('cartSubtotal').textContent=cart.length?'ab '+currency(totalAmount()/100):'–';
- $('cartCheckout').disabled=!cart.length;$('cartExport').disabled=!cart.length;
+ $('cartQty').textContent=totalCart()+' '+(studioLang==='en'&&totalCart()===1?'item':tr('Stück'));$('cartSubtotal').textContent=cart.length?tr('ab')+' '+currency(totalAmount()/100):'–';
+ $('cartCheckout').disabled=!cart.length||!quoteUIAllowed();$('cartCheckout').hidden=!quoteUIAllowed();$('cartExport').disabled=!cart.length;
  $('cartItems').replaceChildren();
- if(!cart.length){const p=document.createElement('p');p.className='empty';p.textContent='Noch keine Textilien im Warenkorb.';$('cartItems').append(p);return}
+ if(!cart.length){const p=document.createElement('p');p.className='empty';p.textContent=tr('Noch keine Textilien im Warenkorb.');$('cartItems').append(p);return}
  for(const item of cart){
   const box=document.createElement('article');box.className='cart-item';
-  const picture=document.createElement('img');picture.alt='Vorschau '+products[item.project.product][0];picture.src=thumbnail(item.project);
+  const picture=document.createElement('img');picture.alt=tr('Vorschau')+' '+products[item.project.product][0];picture.src=thumbnail(item.project);
   const info=document.createElement('div'),h=document.createElement('h3'),detail=document.createElement('p'),views=document.createElement('p'),price=document.createElement('p');
-  h.textContent=projSummary(item.project);detail.textContent=sizeSummary(item.project);views.textContent=activeViews(item.project).map(v=>labels[v]).join(' · ')||'Ohne Motiv';price.className='price';price.textContent='ab '+currency(amount(item.project)/100);info.append(h,detail,views,price);
+  h.textContent=projSummary(item.project);detail.textContent=sizeSummary(item.project);views.textContent=activeViews(item.project).map(v=>labels[v]).join(' · ')||tr('Ohne Motiv');price.className='price';price.textContent=tr('ab')+' '+currency(amount(item.project)/100);info.append(h,detail,views,price);
   const buttons=document.createElement('div');buttons.className='cart-actions';
-  const edit=document.createElement('button');edit.textContent='Bearbeiten';edit.onclick=()=>{transact(()=>{state=copy(item.project);state.selected=null;preview=false});setEdit(item.id);$('cartDialog').close();notify('Warenkorbposition geladen. Änderungen anschließend aktualisieren.');$('studio').focus()};
-  const remove=document.createElement('button');remove.textContent='Entfernen';remove.setAttribute('aria-label',projSummary(item.project)+' entfernen');remove.onclick=()=>{cart=cart.filter(v=>v.id!==item.id);if(editId===item.id)setEdit(null);renderCart()};
+  const edit=document.createElement('button');edit.textContent=tr('Bearbeiten');edit.onclick=()=>{transact(()=>{state=copy(item.project);state.selected=null;preview=false});setEdit(item.id);$('cartDialog').close();notify('Warenkorbposition geladen. Änderungen anschließend aktualisieren.');$('studio').focus()};
+  const remove=document.createElement('button');remove.textContent=tr('Entfernen');remove.setAttribute('aria-label',projSummary(item.project)+' '+tr('entfernen'));remove.onclick=()=>{cart=cart.filter(v=>v.id!==item.id);if(editId===item.id)setEdit(null);renderCart()};
   buttons.append(edit,remove);box.append(picture,info,buttons);$('cartItems').append(box)
  }
 }
 function addToCart(){
  if(totalQty(state)<=0){notify('Bitte wähle mindestens eine Größe und Menge.');return false}
- if(cart.length>=MAX_CART&&!editId){notify('Maximal '+MAX_CART+' unterschiedliche Textilien pro Anfrage.');return false}
+ if(cart.length>=MAX_CART&&!editId){notify(studioLang==='en'?'Maximum '+MAX_CART+' different garments per request.':studioLang==='da'?'Maks. '+MAX_CART+' forskellige tekstiler pr. forespørgsel.':'Maximal '+MAX_CART+' unterschiedliche Textilien pro Anfrage.');return false}
  const item={id:editId||uid(),project:cleanedProject(state)};
  const next=editId?cart.map(v=>v.id===editId?item:v):[...cart,item];
  if(new Blob([JSON.stringify(next)]).size>MAX_BYTES){notify('Die Motive sind zusammen zu groß. Bitte reduziere Bilddateien oder teile die Anfrage auf.');return false}
@@ -66,12 +67,13 @@ $('cartFile').onchange=async e=>{
    next.push({id:uid(),project:cleanedProject(project)})
   }
   cart=next;setEdit(null);renderCart();notify('Warenkorb geöffnet.')
- } catch(err){notify('Warenkorb nicht geöffnet: '+(err.message||'Ungültige Datei'))}
+ } catch(err){notify(tr('Warenkorb nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}
 };
 function showCheckout(){
+ if(!quoteUIAllowed()){notify('Online-Anfragen und Zahlungen sind in dieser Vorschau noch nicht aktiviert.');return}
  if(!cart.length)return;
- $('checkoutSummary').textContent=cart.length+' Gestaltung(en) · '+totalCart()+' Stück · Richtpreis ab '+currency(totalAmount()/100)+' (zzgl. ggf. Versand). Kein verbindlicher Kauf.';
- $('checkoutStatus').textContent='';$('offlineActions').hidden=true;$('checkoutForm').hidden=false;lastRequest=null;$('checkoutMode').textContent=serverAvailable?'Deine Anfrage und Motive werden erst beim Absenden an M&J Print übertragen. Kein Onlinekauf und keine Zahlung.':'Offline-Vorschau: Speichere deine Anfrage und sende sie als Anhang per E-Mail. Es werden keine Daten im Hintergrund übertragen.';
+ $('checkoutSummary').textContent=studioLang==='en'?cart.length+' design(s) · '+totalCart()+' items · Indicative price from '+currency(totalAmount()/100)+' (plus any shipping). No binding purchase.':studioLang==='da'?cart.length+' design · '+totalCart()+' stk. · Vejledende pris fra '+currency(totalAmount()/100)+' (evt. fragt). Intet bindende køb.':cart.length+' Gestaltung(en) · '+totalCart()+' Stück · Richtpreis ab '+currency(totalAmount()/100)+' (zzgl. ggf. Versand). Kein verbindlicher Kauf.';
+ $('checkoutStatus').textContent='';$('offlineActions').hidden=true;$('checkoutForm').hidden=false;lastRequest=null;$('checkoutMode').textContent=serverAvailable?tr('Deine Anfrage und Motive werden erst beim Absenden an M&J Print übertragen. Kein Onlinekauf und keine Zahlung.'):tr('Offline-Vorschau: Speichere deine Anfrage und sende sie als Anhang per E-Mail. Es werden keine Daten im Hintergrund übertragen.');
  $('checkoutDialog').showModal()
 }
 $('checkoutClose').onclick=()=>{$('checkoutDialog').close();$('checkoutStatus').textContent=''};
@@ -88,28 +90,28 @@ function mailDraft(){
 }
 $('saveRequest').onclick=requestFile;$('mailRequest').onclick=mailDraft;
 $('checkoutForm').onsubmit=async e=>{
- e.preventDefault();if(submitting||!cart.length)return;
- const req=getRequest();if(!req.customer.name||!req.customer.email||!req.consent){$('checkoutStatus').textContent='Bitte Namen, E-Mail und Bestätigung prüfen.';return}
- if(new Blob([JSON.stringify(req)]).size>MAX_BYTES){$('checkoutStatus').textContent='Die Anfrage ist zu groß. Bitte teile sie auf.';return}
+ e.preventDefault();if(!quoteUIAllowed()||submitting||!cart.length)return;
+ const req=getRequest();if(!req.customer.name||!req.customer.email||!req.consent){$('checkoutStatus').textContent=tr('Bitte Namen, E-Mail und Bestätigung prüfen.');return}
+ if(new Blob([JSON.stringify(req)]).size>MAX_BYTES){$('checkoutStatus').textContent=tr('Die Anfrage ist zu groß. Bitte teile sie auf.');return}
  lastRequest=req;
  if(!serverAvailable){$('checkoutForm').hidden=true;$('offlineActions').hidden=false;$('checkoutStatus').textContent='';notify('Anfrage vorbereitet. Bitte Datei speichern und manuell an die E-Mail anhängen.');return}
- submitting=true;$('checkoutSubmit').disabled=true;$('checkoutStatus').textContent='Anfrage wird übertragen …';
+ submitting=true;$('checkoutSubmit').disabled=true;$('checkoutStatus').textContent=tr('Anfrage wird übertragen …');
  try{
   const res=await fetch(endpoint('quotes'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req)});
   const data=await res.json();if(!res.ok||!data.reference)throw Error(data.error||'Übertragung nicht möglich.');
   $('checkoutMode').textContent='Anfrage '+data.reference+' wurde gespeichert. M&J Print prüft dein Design und sendet dir ein individuelles Angebot.';$('checkoutStatus').textContent='Anfrage '+data.reference+' gespeichert. M&J Print prüft dein Design und sendet dir ein individuelles Angebot. Es wurde keine Zahlung ausgelöst.';$('checkoutForm').hidden=true;$('offlineActions').hidden=true;cart=[];setEdit(null);renderCart();lastRequest=null;
  }catch(err){
-  $('checkoutStatus').textContent='Keine bestätigte Übertragung. Du kannst die Anfrage herunterladen und per E-Mail senden. '+(err.message||'');$('offlineActions').hidden=false
+  $('checkoutStatus').textContent=tr('Keine bestätigte Übertragung. Du kannst die Anfrage herunterladen und per E-Mail senden. ')+(err.message||'');$('offlineActions').hidden=false
  }finally{submitting=false;$('checkoutSubmit').disabled=false}
 };
 async function checkServer(){
- if(!/^https?:$/.test(location.protocol)||location.hostname.endsWith('github.io'))return;
+ if(!/^https?:$/.test(location.protocol)||studioPreviewOnly)return;
  try{const r=await fetch(endpoint('config'),{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok||!r.headers.get('content-type')?.includes('application/json'))return;const conf=await r.json();serverAvailable=conf.quotes===true;
- if(serverAvailable){$('checkoutMode').textContent='Deine Anfrage und Motive werden erst beim Absenden an M&J Print übertragen. Kein Onlinekauf und keine Zahlung.';$('checkoutSubmit').textContent='Angebot anfordern'}
+ if(serverAvailable){$('previewBanner').hidden=true;$('request').hidden=false;$('request').removeAttribute('aria-hidden');$('request').disabled=totalQty(state)<=0;if($('request').nextElementSibling)$('request').nextElementSibling.textContent=tr('Endpreis und Verfügbarkeit werden von M&J Print bestätigt. Bezahlt wird erst nach einem bestätigten Angebot.');renderCart();$('checkoutMode').textContent=tr('Deine Anfrage und Motive werden erst beim Absenden an M&J Print übertragen. Kein Onlinekauf und keine Zahlung.');$('checkoutSubmit').textContent=tr('Angebot anfordern')}
  }catch{}
 }
 function chooseShape(text,idx){
- const t=text.toLowerCase(),theme=[[/berg|mountain|hike|wander|natur/,'mountain'],[/lieb|love|herz|hochzeit/,'heart'],[/sport|power|gym|blitz|speed|fit/,'bolt'],[/krone|king|queen|royal/,'crown'],[/wasser|meer|nord|ozean|ocean|surf/,'wave'],[/verein|team|club|schild|crew/,'shield']];
+ const t=text.toLowerCase(),theme=[[/berg|bjerg|mountain|hike|wander|natur/,'mountain'],[/lieb|love|herz|hjerte|kærlighed|hochzeit/,'heart'],[/sport|power|gym|blitz|speed|fit/,'bolt'],[/krone|king|queen|royal/,'crown'],[/wasser|meer|nord|ozean|ocean|surf/,'wave'],[/verein|team|club|schild|crew/,'shield']];
  const chosen=theme.find(([re])=>re.test(t))?.[1]||'star';
  return [chosen,'diamond','star'][idx%3]===chosen&&idx? 'circle':[chosen,'diamond','star'][idx%3]
 }
@@ -134,8 +136,9 @@ $('assistOpen').onclick=()=>{$('assistDialog').showModal()};$('assistClose').onc
 $('assistGenerate').onclick=()=>{
  const t=$('assistText').value.trim();if(!t){$('assistText').focus();notify('Bitte ein Thema oder einen Text eingeben.');return}
  const style=$('assistStyle').value,color=$('assistColor').value;$('assistGallery').replaceChildren();
- for(let i=0;i<3;i++){const src=buildMotif(t,style,color,i),b=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');b.className='assist-option';img.src=src;img.alt='Motivvorschlag '+(i+1);label.textContent='Verwenden';b.append(img,label);b.onclick=async()=>{try{const im=await decode(src);imgCache.set(src,im);addObject({type:'image',src,name:'Motiv: '+t,aspect:1,pixelWidth:1024,pixelHeight:1024,scale:.7});$('assistDialog').close()}catch{notify('Motiv konnte nicht geöffnet werden.')}};$('assistGallery').append(b)}
+ for(let i=0;i<3;i++){const src=buildMotif(t,style,color,i),b=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');b.className='assist-option';img.src=src;img.alt=tr('Motivvorschlag')+' '+(i+1);label.textContent=tr('Verwenden');b.append(img,label);b.onclick=async()=>{try{const im=await decode(src);imgCache.set(src,im);addObject({type:'image',src,name:tr('Motiv: ')+t,aspect:1,pixelWidth:1024,pixelHeight:1024,scale:.7});$('assistDialog').close()}catch{notify('Motiv konnte nicht geöffnet werden.')}};$('assistGallery').append(b)}
 };
 $('openProject').addEventListener('click',()=>setEdit(null));
 renderCart();checkServer();
 })();
+

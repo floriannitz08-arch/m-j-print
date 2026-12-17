@@ -23,6 +23,12 @@ const path=require('node:path');
    await page.setViewportSize(viewport);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await page.locator('#cartOpen').click();assert.equal(await page.locator('#cartDialog').isVisible(),true);await page.locator('#cartClose').click()
   }
+  for(const [locale,product,name] of [['en','hoodie','Hoodie'],['da','longsleeve','Langærmet T-shirt']]){
+   await page.goto('file://'+path.resolve(__dirname,'../docs/studio.html')+'?lang='+locale+'&produkt='+product);
+   await page.waitForFunction(()=>typeof sideGarments!=='undefined'&&[garments,rearGarments,sideGarments].every(a=>a.filter(Boolean).length===6));
+   assert.equal(await page.locator('#productName').innerText(),name);
+   assert.equal(await page.locator('html').getAttribute('lang'),locale);
+  }
   assert.deepEqual(errors,[]);console.log('PASS desktop/tablet/mobile viewport checks and editing, upload, motif assistant, cart, offline inquiry and PNG export.');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

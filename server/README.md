@@ -1,9 +1,9 @@
 # M&J Print – Designstudio, Angebots- und Zahlungsdienst
 
-**Status: Entwicklungszweig, nicht veröffentlicht.** Das Designstudio funktioniert als statische Vorschau ohne Backend. Warenkorb, Anfrage-JSON, lokaler Motiv-Assistent und die Bilderzeugnisse nutzen keine kostenpflichtige KI-API. Gerichtete Modellfotos sind generierte Vorschauen, kein bestätigter Lieferantenkatalog. Die öffentlich sichtbaren Beträge sind die vorhandenen Ab-Preise und keine verbindlichen Angebote.
+**Status: Designstudio als statische Vorschau in die bestehende Website integriert; Backend und Zahlungen nicht freigeschaltet.** Auf GitHub Pages können Besucher gestalten, exportieren und den Warenkorb lokal speichern. Online-Anfragen und Zahlungen bleiben deaktiviert. Das Designstudio funktioniert auch offline ohne Backend. Warenkorb, Anfrage-JSON, lokaler Motiv-Assistent und die Bilderzeugnisse nutzen keine kostenpflichtige KI-API. Gerichtete Modellfotos sind generierte Vorschauen, kein bestätigter Lieferantenkatalog. Die öffentlich sichtbaren Beträge sind die vorhandenen Ab-Preise und keine verbindlichen Angebote.
 
 ## Architektur
-- `docs/studio.html` / `studio-commerce.js`: Design, Warenkorb, Anfrage mit Motiven. Ohne API: vollständige Datei speichern und manuell an info@mj-print.de anhängen.
+- `docs/studio.html` / `studio-commerce.js`: Design, Warenkorb, Anfrage mit Motiven. Auf statischen Webhosts ohne freigeschaltete API gibt es nur die Design- und Warenkorbvorschau. In der lokal geöffneten Offline-HTML kann eine Anfragedatei zum manuellen E-Mail-Anhang erstellt werden. Das Studio wird aus den drei Sprachversionen der Website mit dem passenden Produkt geöffnet.
 - `server/shop.mjs`: optionaler Node.js 20+ HTTP-Dienst ohne externe npm-Pakete; liefert die Website aus `docs` und stellt APIs bereit. Nicht innerhalb von GitHub Pages ausführbar. Das kommerzielle System benötigt geeignetes Hosting (z. B. einen privaten Server mit Node, HTTPS, persistentem Datenspeicher und Backups).
 - `docs/studio-admin.html`: authentifizierte Anfrageverwaltung. Adminschlüssel nur im Server-Environment, niemals in Browsercode oder Git.
 - `docs/angebot.html`: persönlich adressiertes Angebot mit zufälligem Token, Gesamtbetrag und Checkout. Kein Kauf zum unverbindlichen Richtpreis. Admin bestätigt Verfügbarkeit, Druckumfang, Endpreis, Steuern, Lieferung; erstellt dann persönlichen Angebotslink, der manuell per E-Mail verschickt wird.
@@ -26,3 +26,4 @@
 
 ## Frontend-Prüfung
 `node tests/editor.test.cjs` testet die Editor-/Warenkorblogik mit Canvas (benötigt `@napi-rs/canvas`). `node tests/browser.test.cjs` ist der zusätzliche echte Chromium-Test für Desktop, Tablet, Smartphone und 320-px-Ansicht (benötigt Playwright+Chromium). Er muss noch in einer Umgebung mit installiertem Chromium ausgeführt werden. Tatsächliche Geräte/Safari und Live-Zahlungsanbieter separat prüfen.
+
