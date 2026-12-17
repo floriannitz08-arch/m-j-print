@@ -9,6 +9,12 @@ const studioPreviewOnly=(location.hostname||'').endsWith('github.io');
 const productKeys=['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'];
 const initialProduct=productKeys.includes(studioParams.get('produkt'))?productKeys.indexOf(studioParams.get('produkt')):1;
 const translations={
+'Textilansicht':['Garment view','Tekstilvisning'],
+'Linke Seite':['Left side','Venstre side'],'Rechte Seite':['Right side','Højre side'],
+'Freie Platzierung':['Free placement','Fri placering'],
+'Vorne · Freie Platzierung':['Front · Free placement','Forside · Fri placering'],
+'Motivfläche als PNG exportieren':['Export design area as PNG','Eksporter motivområde som PNG'],
+'Platziere Motive frei auf der gesamten sichtbaren Textilfläche. Außerhalb der Kontur wird das Motiv in der Vorschau abgeschnitten. Die tatsächliche Druckbarkeit wird vor dem Auftrag geprüft.':['Place designs freely across the entire visible garment. Artwork outside its outline is clipped in the preview. Actual print feasibility will be checked before ordering.','Placer motiver frit på hele det synlige tekstil. Motiver uden for konturen beskæres i forhåndsvisningen. Trykmuligheden kontrolleres før bestilling.'],
 'Zum Gestalter springen':['Skip to designer','Gå til designstudiet'],
 'Designstudio':['Design studio','Designstudio'],'Zur Website':['Back to website','Tilbage til hjemmesiden'],'Warenkorb':['Cart','Kurv'],'Öffnen':['Open','Åbn'],'Projekt speichern':['Save project','Gem projekt'],'Produkt':['Product','Produkt'],'Dein Textil':['Your garment','Dit tekstil'],'Textilfarbe':['Garment colour','Tekstilfarve'],
 'Farben und Größen dienen der Gestaltung. Verfügbarkeit wird bei der Anfrage bestätigt.':['Colours and sizes are for preview. Availability will be confirmed.','Farver og størrelser er til forhåndsvisning. Tilgængelighed bekræftes.'],

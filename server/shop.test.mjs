@@ -12,6 +12,11 @@ test('server validates cart without trusting client price and disallows invalid 
  assert.throws(()=>validateQuote({...raw,consent:false}));raw.items[0].qty.M=-1;assert.throws(()=>validateQuote(raw));
  const image=sample();image.items[0].objects.front=[{type:'image',src:'https://remote.invalid',x:.5,y:.5,scale:.5,rotation:0,opacity:1}];assert.throws(()=>validateQuote(image))
 });
+test('free placement keeps coordinate version and tiny designs on tank top side views',()=>{
+ const raw=sample();const p=raw.items[0];p.product=0;p.layout='free-v1';p.objects.left=[{...p.objects.front[0],x:.12,y:.9,scale:.005}];
+ const validated=validateQuote(raw).items[0];assert.equal(validated.layout,'free-v1');assert.equal(validated.objects.left[0].x,.12);assert.equal(validated.objects.left[0].scale,.005);
+ p.layout='unknown';assert.throws(()=>validateQuote(raw));delete p.layout;assert.throws(()=>validateQuote(raw));
+});
 test('no configuration means no quotes or payment providers',async()=>{const dir=await fs.mkdtemp(path.join(root,'data-test-'));try{const s=createShop({env:{DATA_DIR:dir}});await s.dataReady;assert.equal(s.quotes,false);assert.deepEqual(s.providers,{stripe:false,paypal:false})}finally{await fs.rm(dir,{recursive:true,force:true})}});
 test('full quote, admin approval, Stripe and PayPal workflows with simulated providers',async()=>{
  const data=await fs.mkdtemp(path.join(root,'data-test-'));const token='a'.repeat(46);

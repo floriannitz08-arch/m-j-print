@@ -6,7 +6,7 @@ const quoteUIAllowed=()=>!studioPreviewOnly&&(!studioHosted||serverAvailable);
 const copy=v=>JSON.parse(JSON.stringify(v));
 const totalQty=s=>sizes.reduce((n,k)=>n+(s.qty[k]||0),0);
 const amount=s=>Math.round(products[s.product][1]*100)*totalQty(s);
-const allowedFor=s=>s.product===0?['front','back']:['front','back','left','right'];
+const allowedFor=s=>['front','back','left','right'];
 const activeViews=s=>allowedFor(s).filter(k=>s.objects[k]?.length);
 const totalCart=()=>cart.reduce((n,i)=>n+totalQty(i.project),0);
 const totalAmount=()=>cart.reduce((n,i)=>n+amount(i.project),0);

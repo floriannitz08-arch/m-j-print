@@ -23,7 +23,53 @@ setTimeout(async()=>{try {
   run("$('cartCheckout').onclick()");assert.notEqual(elements.get('checkoutDialog').open,true);
   console.log('PASS: public preview product routing, language labels, cart and quote lock.');return
  }
- 
+
+ // Every visible garment surface can host designs outside the old rectangles.
+ const initial=run('snapshot()');
+ run("state.product=1;state.color=0;selectView('front');addObject({type:'shape',shape:'circle',color:'#ff0000',scale:.2})");
+ const before=JSON.parse(run('snapshot()')).objects.front[0];
+ // Drag directly to the outer left sleeve, outside the previous x=192 print boundary.
+ const a=run('area()'),start={clientX:a.x+before.x*a.w,clientY:a.y+before.y*a.h,pointerId:1,preventDefault(){}};
+ mainCanvas.onpointerdown(start);mainCanvas.onpointermove({...start,clientX:140,clientY:145});mainCanvas.onpointerup();
+ assert.ok(Math.abs(run('active().x')-(140-a.x)/a.w)<.001);assert.ok(Math.abs(run('active().y')-(145-a.y)/a.h)<.001);
+ const pix=mainCanvas.getContext('2d').getImageData(140,145,1,1).data;assert.ok(pix[0]>pix[1]+70,'outer sleeve motif must be visible');
+ // A large logo crossing the left outline retains paint on the sleeve but not in the empty background.
+ run("active().scale=.4;draw()");
+ assert.ok(run("artworkCanvas.getContext('2d').getImageData(140,145,1,1).data[3]")>180);
+ assert.equal(run("artworkCanvas.getContext('2d').getImageData(60,145,1,1).data[3]"),0);
+ // A real bitmap/logo (as opposed to a shape) follows the same free coordinates and mask.
+ const logo=await run("decode('data:image/png;base64,'+artworkCanvas.toDataURL('image/png').split(',')[1])");
+ context.testLogo=logo;
+ run("const logoSrc=artworkCanvas.toDataURL('image/png');imgCache.set(logoSrc,testLogo);addObject({type:'image',src:logoSrc,aspect:1,pixelWidth:600,pixelHeight:600});active().x=.16;active().y=.24;active().scale=.3;bounded(active());draw()");
+ assert.equal(run("active().type"),'image');assert.equal(run("active().x"),.16);
+ run("remove();state.selected=current()[0].id;render()");
+
+ // Also test the opposite sleeve, bottom hem and side of the tank top.
+ run("active().x=.8;active().y=.22;bounded(active());draw()");
+ assert.ok(run('active().x')>.75);
+ run("active().x=.5;active().y=.90;bounded(active());draw()");
+ assert.ok(run('active().y')>.85);
+ run("state.product=0;selectView('left');addObject({type:'shape',shape:'circle',scale:.5})");
+ assert.equal(run('state.view'),'left');assert.equal(run('current().length'),1);assert.equal(run('allowedViews().length'),4);
+ for(const side of ['front','back','left','right'])for(let product=0;product<6;product++){
+  context.testSide=side;context.testProduct=product;
+  run("state.product=testProduct;state.view=testSide;state.objects[testSide]=[];state.selected=null;addObject({type:'shape',shape:'circle',color:'#ff0000'});active().x=.5;active().y=.5;active().scale=1;preview=true;draw()");
+  const rgba=mainCanvas.getContext('2d').getImageData(0,0,600,600).data;
+  assert.equal(rgba[3],0,'outside garment remains transparent');
+  // A solid motif spanning the full frame must not paint garment-free corners.
+  const alpha=run("artworkCanvas.getContext('2d').getImageData(60,50,1,1).data[3]");
+  assert.equal(alpha,0,'artwork outside garment outline remains transparent');
+  assert.ok(run('tinted(state.product,state.color,state.view)')?.width===512);
+ }
+ // Old project coordinates retain the exact previous placement when opened.
+ const old={format:'mj-print-studio-v1',state:{product:1,color:0,view:'front',qty:{M:1},objects:{front:[{type:'text',x:.5,y:.5,scale:.5,text:'Alt'}],back:[],left:[],right:[]}}};
+ context.old=old;const migrated=run('sanitizeProject(old)');
+ assert.equal(migrated.layout,'free-v1');assert.ok(Math.abs(migrated.objects.front[0].x-(192+108-48)/504)<1e-8);
+ assert.ok(Math.abs(migrated.objects.front[0].scale-108/504)<1e-8);
+ const second=run("sanitizeProject({format:'mj-print-studio-v1',state:sanitizeProject(old)})");
+ assert.equal(second.objects.front[0].scale,migrated.objects.front[0].scale);
+ context.initial=initial;run('restore(initial);preview=false;history=[];future=[]');
+ console.log('PASS: free sleeve/hem/side positioning, all 24 views, silhouette clipping and legacy project migration.');
  run("addObject({type:'text',text:'M&J PRINT',font:'Georgia',color:'#e4c15e'})");assert.equal(run('current().length'),1);run("updateField('rotation',25)");assert.equal(run('active().rotation'),25);run("$('duplicate').onclick()");assert.equal(run('current().length'),2);run("remove()");assert.equal(run('current().length'),1);run('undo()');assert.equal(run('current().length'),2);run('redo()');assert.equal(run('current().length'),1);run("selectView('back');addObject({type:'shape',shape:'star'})");assert.equal(run('current().length'),1);run("state.qty.M=3;render()");assert.match(elements.get('price').textContent,/53,85/);run("state.color=1;selectView('front')");assert.equal(run('current().length'),1);const encoded=run("JSON.stringify({format:'mj-print-studio-v1',state})");context.encoded=encoded;run("state=sanitizeProject(JSON.parse(encoded));render()");assert.equal(run('state.objects.back.length'),1);assert.throws(()=>run("sanitizeProject({format:'bad'})"));
  run("state.color=0;state.view='front';state.selected=current()[0].id;draw()");assert.ok(mainCanvas.toBuffer('image/png').length>1000);
  run("selectView('back');draw()");assert.ok(mainCanvas.toBuffer('image/png').length>1000);

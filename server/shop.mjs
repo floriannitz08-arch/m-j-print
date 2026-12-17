@@ -28,15 +28,16 @@ export function validateQuote(raw){
  if(customer.delivery==='shipping')assert(customer.destination,'Versandziel fehlt.');else customer.destination='';
  const items=raw.items.map(p=>{
   assert(p&&Number.isInteger(p.product)&&p.product>=0&&p.product<names.length&&Number.isInteger(p.color)&&p.color>=0&&p.color<colors.length,'Ungültiges Produkt.');
+  assert(p.layout==null||p.layout==='free-v1','Unbekanntes Projektformat.');
   const qty={},objects={front:[],back:[],left:[],right:[]};
   for(const size of sizes){const n=p.qty?.[size]??0;assert(Number.isInteger(n)&&n>=0&&n<=999,'Ungültige Stückzahl.');qty[size]=n}
   assert(Object.values(qty).reduce((a,c)=>a+c,0)>0,'Produktmenge fehlt.');
   for(const side of sides){
    const list=p.objects?.[side];assert(Array.isArray(list)&&list.length<=100,'Ungültige Druckposition oder Ebene.');
-   if(p.product===0&&(side==='left'||side==='right')){assert(!list.length,'Tanktop besitzt keine Ärmel.');continue}
+   if(p.layout!=='free-v1'&&p.product===0&&(side==='left'||side==='right')){assert(!list.length,'Tanktop besitzt keine Ärmel.');continue}
    for(const o of list){
     assert(o&&['image','shape','text'].includes(o.type),'Ungültiges Motiv.');
-    assert(finite(o.x,0,1)&&finite(o.y,0,1)&&finite(o.scale,.08,1)&&finite(o.rotation,-180,180)&&finite(o.opacity,.1,1),'Ungültige Motivposition.');
+    assert(finite(o.x,0,1)&&finite(o.y,0,1)&&finite(o.scale,p.layout==='free-v1'?.005:.08,1)&&finite(o.rotation,-180,180)&&finite(o.opacity,.1,1),'Ungültige Motivposition.');
     const obj={id:randomUUID(),type:o.type,x:o.x,y:o.y,scale:o.scale,rotation:o.rotation,opacity:o.opacity,flip:o.flip===true,color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#ffffff'};
     if(o.type==='text'){obj.text=clean(o.text,160);obj.font=fonts.includes(o.font)?o.font:'Arial';obj.weight=['normal','bold','italic','bold italic'].includes(o.weight)?o.weight:'normal'}
     if(o.type==='shape'){assert(shapes.includes(o.shape),'Unbekannte Form.');obj.shape=o.shape}
@@ -48,7 +49,7 @@ export function validateQuote(raw){
     objects[side].push(obj)
    }
   }
-  return {product:p.product,color:p.color,view:'front',selected:null,qty,objects}
+  return {...(p.layout==='free-v1'?{layout:p.layout}:{}),product:p.product,color:p.color,view:'front',selected:null,qty,objects}
  });
  return {format:'mj-print-quote-v2',customer,items,consent:true}
 }

@@ -24,6 +24,9 @@
 - Sicherheitsprüfung, CSRF/Origin, TLS, IP-/Missbrauchslimits am Reverse Proxy, Backups, Adminrolle mit starkem Login/MFA, Datenbanktransaktionen, Löschprozesse, Zahlungsabgleich und Benachrichtigungs-/Rechnungsablauf produktionsreif machen. Der Prototyp hat keine automatische Lagerbuchung, automatische E-Mail oder automatischen Versand; Verwaltung prüft und bearbeitet Aufträge manuell.
 - Erst nach Freigabe und rechtlichen/technischen Tests `PUBLIC_ORIGIN=https://mj-print.de`, `PAYMENT_MODE=live`, `LIVE_PAYMENTS_CONFIRMED=true` und passende Live-Geheimnisse setzen. Ohne die expliziten Flags sind Zahlungsendpunkte gesperrt. Stripe-Karte/Apple Pay/Google Pay abhängig von Konto-/Geräteeinstellungen. Keine realen Schlüssel im Repo.
 
+## Freie Motivplatzierung
+Alle sechs Textilien erlauben freie Platzierung auf der gesamten sichtbaren Vorder-, Rück- und Seitenansicht. Die Vorschau maskiert Motive anhand der Modellfotokontur; dies ist keine physische 3D-Abwicklung oder bestätigte Druckfläche. Der transparente PNG-Export enthält eine vollständige ausgerichtete Ansicht. Projekte mit dem Feld `layout: "free-v1"` verwenden auf 0–1 normierte Koordinaten innerhalb des 504 × 504 px Modellrahmens (Ursprung x=48, y=38 im 600 × 600 px Vorschau-Canvas). Ältere Projekte ohne Layout-Feld werden beim Import aus den bisherigen Druckrechtecken umgerechnet. Tatsächliche Machbarkeit an Nähten, Saum und Kapuze ist vor Produktion zu bestätigen.
+
 ## Frontend-Prüfung
 `node tests/editor.test.cjs` testet die Editor-/Warenkorblogik mit Canvas (benötigt `@napi-rs/canvas`). `node tests/browser.test.cjs` ist der zusätzliche echte Chromium-Test für Desktop, Tablet, Smartphone und 320-px-Ansicht (benötigt Playwright+Chromium). Er muss noch in einer Umgebung mit installiertem Chromium ausgeführt werden. Tatsächliche Geräte/Safari und Live-Zahlungsanbieter separat prüfen.
 
