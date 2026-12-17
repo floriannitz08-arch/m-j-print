@@ -1,0 +1,28 @@
+# M&J Print – Designstudio, Angebots- und Zahlungsdienst
+
+**Status: Entwicklungszweig, nicht veröffentlicht.** Das Designstudio funktioniert als statische Vorschau ohne Backend. Warenkorb, Anfrage-JSON, lokaler Motiv-Assistent und die Bilderzeugnisse nutzen keine kostenpflichtige KI-API. Gerichtete Modellfotos sind generierte Vorschauen, kein bestätigter Lieferantenkatalog. Die öffentlich sichtbaren Beträge sind die vorhandenen Ab-Preise und keine verbindlichen Angebote.
+
+## Architektur
+- `docs/studio.html` / `studio-commerce.js`: Design, Warenkorb, Anfrage mit Motiven. Ohne API: vollständige Datei speichern und manuell an info@mj-print.de anhängen.
+- `server/shop.mjs`: optionaler Node.js 20+ HTTP-Dienst ohne externe npm-Pakete; liefert die Website aus `docs` und stellt APIs bereit. Nicht innerhalb von GitHub Pages ausführbar. Das kommerzielle System benötigt geeignetes Hosting (z. B. einen privaten Server mit Node, HTTPS, persistentem Datenspeicher und Backups).
+- `docs/studio-admin.html`: authentifizierte Anfrageverwaltung. Adminschlüssel nur im Server-Environment, niemals in Browsercode oder Git.
+- `docs/angebot.html`: persönlich adressiertes Angebot mit zufälligem Token, Gesamtbetrag und Checkout. Kein Kauf zum unverbindlichen Richtpreis. Admin bestätigt Verfügbarkeit, Druckumfang, Endpreis, Steuern, Lieferung; erstellt dann persönlichen Angebotslink, der manuell per E-Mail verschickt wird.
+- `server/data`: private JSON-Aufträge, nicht öffentlich ausliefern/committen. Prototyp für einen Prozess; vor Betrieb mit mehreren Instanzen transaktionalen Datenbank- und Speicheradapter, Aufbewahrung/Löschung, Rollen, Backup und Monitoring einrichten. Kundendaten und Motivdateien sind personenbezogene/geschäftliche Daten; verantwortlichen Zugriff und Datenschutz prüfen.
+
+## Lokal / Sandbox
+1. Aus Repo-Wurzel `cp server/.env.example server/.env`. Starken zufälligen Adminschlüssel lokal erzeugen (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), in die private .env-Datei eintragen. Schlüssel nicht in Chat, oder Git, einfügen. `.env` und `data/` sind ignoriert.
+2. `QUOTES_ENABLED=true`, `PAYMENTS_ENABLED=false`. Node 20.6+ für `--env-file`: `node --env-file=server/.env server/shop.mjs`. Gehe auf `http://localhost:8080/studio.html`, Verwaltungsseite `http://localhost:8080/studio-admin.html`. Für Serverbetrieb PUBLIC_ORIGIN an die echte HTTPS-Domain anpassen.
+3. Geprüfte Anfrage erzeugen, Administrator öffnet Anfrage, lädt Motive herunter, prüft Angebot und setzt den tatsächlichen Eurobetrag. Link wird auf Anfrage einmal ausgegeben; ohne gestartete Zahlung kann ein neues Angebot den alten Link ersetzen.
+4. Zahlungen erst nach Preisbestätigung: Stripe-Testschlüssel und Webhook-Signing-Secret in private Umgebung eintragen; Stripe-Webhook `POST /api/studio/stripe-webhook` (checkout.session.completed, checkout.session.async_payment_succeeded). Für lokale Sandbox HTTPS-Tunnel/Testwerkzeuge ausschließlich auf privater Testumgebung verwenden. PayPal Sandbox App Client-ID/Secret eintragen; PayPal-Capture erfolgt serverseitig nach bestätigter Rückkehr. `PAYMENT_MODE=sandbox`, `PAYMENTS_ENABLED=true`. Der Zahlungsstatus wird beim Anbieter anhand gespeicherter Quote-ID, Transaktions-ID, Währung und bestätigtem Preis abgeglichen, nicht anhand von Browser-URL oder Clientbeträgen. Pro Angebot nur ein gestarteter Zahlungsanbieter; bei Abbruch/unklaren Status manuell prüfen, bevor neu angeboten wird.
+5. Tests: `node --test server/shop.test.mjs`. Die Tests simulieren Anbieter-Antworten und echte API-Aufrufe werden dabei nicht ausgelöst.
+
+## Vor echter Veröffentlichung
+- IONOS-Hosting/Server und HTTPS einrichten; echte Domain konfigurieren und die Wartungsseite weiter aktiv lassen, bis Release freigegeben wird. MX/TXT für bestehende E-Mail unverändert.
+- Aktuelle Textillieferanten, Originalfotos, genaue Druckflächen/-technik, Farb-/Größenverfügbarkeit, Preise, Rabatte, Steuern, Lieferländer/-kosten und Rückgabeinformationen bestätigen.
+- Datenschutzerklärung, Impressum und die gesamten Angebots-/Kauf- und Widerrufsinformationen, Bestellbestätigung, Steuer-/Rechnungspflichten fachlich prüfen und um den Bestell- und Zahlungsablauf ergänzen; keine bestehende Datenschutzseite als ausreichend annehmen.
+- Checkout-Zahlungsanbieter-Geschäftskonten und Wallets einrichten. End-to-End Sandbox-Tests mit eigenen Testkonten, einschließlich Abbruch, Doppelklick, abgelaufenen Angeboten, erfolgreichen und fehlgeschlagenen Zahlungen sowie Stripe-Webhook.
+- Sicherheitsprüfung, CSRF/Origin, TLS, IP-/Missbrauchslimits am Reverse Proxy, Backups, Adminrolle mit starkem Login/MFA, Datenbanktransaktionen, Löschprozesse, Zahlungsabgleich und Benachrichtigungs-/Rechnungsablauf produktionsreif machen. Der Prototyp hat keine automatische Lagerbuchung, automatische E-Mail oder automatischen Versand; Verwaltung prüft und bearbeitet Aufträge manuell.
+- Erst nach Freigabe und rechtlichen/technischen Tests `PUBLIC_ORIGIN=https://mj-print.de`, `PAYMENT_MODE=live`, `LIVE_PAYMENTS_CONFIRMED=true` und passende Live-Geheimnisse setzen. Ohne die expliziten Flags sind Zahlungsendpunkte gesperrt. Stripe-Karte/Apple Pay/Google Pay abhängig von Konto-/Geräteeinstellungen. Keine realen Schlüssel im Repo.
+
+## Frontend-Prüfung
+`node tests/editor.test.cjs` testet die Editor-/Warenkorblogik mit Canvas (benötigt `@napi-rs/canvas`). `node tests/browser.test.cjs` ist der zusätzliche echte Chromium-Test für Desktop, Tablet, Smartphone und 320-px-Ansicht (benötigt Playwright+Chromium). Er muss noch in einer Umgebung mit installiertem Chromium ausgeführt werden. Tatsächliche Geräte/Safari und Live-Zahlungsanbieter separat prüfen.

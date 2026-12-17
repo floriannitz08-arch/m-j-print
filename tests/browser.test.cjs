@@ -1,0 +1,28 @@
+// Run only after installing Playwright and its Chromium build in a private development environment:
+// npm install --no-save playwright && npx playwright install chromium
+// node tests/browser.test.cjs
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto('file://'+path.resolve(__dirname,'../docs/studio.html'));
+  await page.waitForFunction(()=>typeof sideGarments!=='undefined'&&[garments,rearGarments,sideGarments].every(a=>a.filter(Boolean).length===6));
+  await page.locator('#addText').click();await page.locator('#textValue').fill('M&J PRINT');await page.locator('#rotation').fill('25');await page.locator('#duplicate').click();
+  assert.equal(await page.locator('#layers .layer').count(),2);await page.locator('#delete').click();await page.locator('#undo').click();assert.equal(await page.locator('#layers .layer').count(),2);await page.locator('#redo').click();
+  await page.locator('#viewButtons').getByText('Hinten').click();await page.locator('#assistOpen').click();await page.locator('#assistText').fill('Team Nord');await page.locator('#assistGenerate').click();assert.equal(await page.locator('#assistGallery button').count(),3);await page.locator('#assistGallery button').first().click();await page.waitForFunction(()=>current().length===1);
+  await page.locator('#viewButtons').getByText('Ärmel links').click();await page.locator('#imageInput').setInputFiles(path.resolve(__dirname,'../docs/logo-neu.webp'));await page.waitForFunction(()=>current().length===1);
+  await page.locator('#qty-M').fill('3');await page.locator('#qty-M').press('Tab');assert.match(await page.locator('#price').innerText(),/53,85/);
+  const png=page.waitForEvent('download');await page.locator('#downloadPrint').click();assert.match((await png).suggestedFilename(),/motiv.png/);
+  await page.locator('#cartAdd').click();assert.equal(await page.locator('#cartCount').innerText(),'1');assert.match(await page.locator('#cartSubtotal').innerText(),/53,85/);await page.locator('#cartCheckout').click();
+  await page.locator('#buyerName').fill('Beispielkunde');await page.locator('#buyerEmail').fill('kunde@example.invalid');await page.locator('#delivery').selectOption('shipping');await page.locator('#destination').fill('Deutschland, 24937');await page.locator('#requestConsent').check();await page.locator('#checkoutSubmit').click();assert.equal(await page.locator('#offlineActions').isVisible(),true);const request=page.waitForEvent('download');await page.locator('#saveRequest').click();assert.match((await request).suggestedFilename(),/angebotsanfrage.json/);await page.locator('#checkoutClose').click();
+  for(const viewport of [{width:1024,height:768},{width:768,height:1024},{width:390,height:844},{width:320,height:720}]){
+   await page.setViewportSize(viewport);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   await page.locator('#cartOpen').click();assert.equal(await page.locator('#cartDialog').isVisible(),true);await page.locator('#cartClose').click()
+  }
+  assert.deepEqual(errors,[]);console.log('PASS desktop/tablet/mobile viewport checks and editing, upload, motif assistant, cart, offline inquiry and PNG export.');
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exit(1)});

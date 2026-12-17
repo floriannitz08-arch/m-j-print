@@ -1,0 +1,212 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {randomUUID,randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
+
+const root=path.dirname(fileURLToPath(import.meta.url));
+const names=['Tanktop','T-Shirt','Longsleeve','Pullover','Hoodie','Poloshirt'];
+const colors=['Schwarz','Weiß','Grau','Anthrazit','Navy','Royalblau','Hellblau','Rot','Bordeaux','Grün','Khaki','Beige','Gelb','Rosa','Orange','Lila'];
+const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
+const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
+const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield'];
+const LIMIT=30*1024*1024;
+const hash=value=>createHash('sha256').update(String(value)).digest('hex');
+const eq=(a,b)=>{if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y)};
+const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+const assert=(ok,message,status=400)=>{if(!ok)throw Object.assign(new Error(message),{status})};
+const idOk=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)&&e.length<=200;
+const euro=cents=>(cents/100).toFixed(2);
+export function validateQuote(raw){
+ assert(raw?.format==='mj-print-quote-v2'&&Array.isArray(raw.items)&&raw.items.length>0&&raw.items.length<=20,'Ungültige Anfrage.');
+ assert(raw.consent===true,'Bitte Datenschutzhinweise bestätigen.');
+ const b=raw.customer||{},customer={name:clean(b.name,120),email:clean(b.email,200),company:clean(b.company,160),delivery:b.delivery,destination:clean(b.destination,140),note:clean(b.note,1000),payment:b.payment};
+ assert(customer.name&&emailOk(customer.email),'Name oder E-Mail ungültig.');
+ assert(['pickup','shipping'].includes(customer.delivery)&&(['stripe','paypal'].includes(customer.payment)),'Ungültige Liefer- oder Zahlungsoption.');
+ if(customer.delivery==='shipping')assert(customer.destination,'Versandziel fehlt.');else customer.destination='';
+ const items=raw.items.map(p=>{
+  assert(p&&Number.isInteger(p.product)&&p.product>=0&&p.product<names.length&&Number.isInteger(p.color)&&p.color>=0&&p.color<colors.length,'Ungültiges Produkt.');
+  const qty={},objects={front:[],back:[],left:[],right:[]};
+  for(const size of sizes){const n=p.qty?.[size]??0;assert(Number.isInteger(n)&&n>=0&&n<=999,'Ungültige Stückzahl.');qty[size]=n}
+  assert(Object.values(qty).reduce((a,c)=>a+c,0)>0,'Produktmenge fehlt.');
+  for(const side of sides){
+   const list=p.objects?.[side];assert(Array.isArray(list)&&list.length<=100,'Ungültige Druckposition oder Ebene.');
+   if(p.product===0&&(side==='left'||side==='right')){assert(!list.length,'Tanktop besitzt keine Ärmel.');continue}
+   for(const o of list){
+    assert(o&&['image','shape','text'].includes(o.type),'Ungültiges Motiv.');
+    assert(finite(o.x,0,1)&&finite(o.y,0,1)&&finite(o.scale,.08,1)&&finite(o.rotation,-180,180)&&finite(o.opacity,.1,1),'Ungültige Motivposition.');
+    const obj={id:randomUUID(),type:o.type,x:o.x,y:o.y,scale:o.scale,rotation:o.rotation,opacity:o.opacity,flip:o.flip===true,color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#ffffff'};
+    if(o.type==='text'){obj.text=clean(o.text,160);obj.font=fonts.includes(o.font)?o.font:'Arial';obj.weight=['normal','bold','italic','bold italic'].includes(o.weight)?o.weight:'normal'}
+    if(o.type==='shape'){assert(shapes.includes(o.shape),'Unbekannte Form.');obj.shape=o.shape}
+    if(o.type==='image'){
+     assert(typeof o.src==='string'&&o.src.length<=17000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.src),'Ungültige Bilddatei.');
+     assert(finite(o.aspect,.001,1000)&&finite(o.pixelWidth,1,50000)&&finite(o.pixelHeight,1,50000)&&o.pixelWidth*o.pixelHeight<=50000000,'Ungültige Bildabmessungen.');
+     obj.src=o.src;obj.name=clean(o.name,120)||'Bild';obj.aspect=o.aspect;obj.pixelWidth=o.pixelWidth;obj.pixelHeight=o.pixelHeight;
+    }
+    objects[side].push(obj)
+   }
+  }
+  return {product:p.product,color:p.color,view:'front',selected:null,qty,objects}
+ });
+ return {format:'mj-print-quote-v2',customer,items,consent:true}
+}
+export const describeItems=items=>items.map(p=>({product:names[p.product],color:colors[p.color],sizes:Object.entries(p.qty).filter(([,n])=>n>0).map(([k,n])=>k+': '+n).join(', '),quantity:Object.values(p.qty).reduce((a,c)=>a+c,0),positions:sides.filter(v=>p.objects[v]?.length)}));
+export const estimate=items=>items.reduce((sum,p)=>sum+priceGuide[p.product]*Object.values(p.qty).reduce((a,c)=>a+c,0),0);
+function validateOffer(raw,now=Date.now()){
+ assert(raw&&Number.isInteger(raw.totalCents)&&raw.totalCents>=100&&raw.totalCents<=5000000,'Bestätigten Gesamtpreis in Cent angeben.');
+ const summary=clean(raw.summary,2400),delivery=clean(raw.delivery,800),expiresDays=Number(raw.expiresDays||7);
+ assert(summary.length>=10&&delivery.length>=5,'Leistungsumfang und Lieferung müssen bestätigt sein.');
+ assert(Number.isInteger(expiresDays)&&expiresDays>=1&&expiresDays<=30,'Gültigkeit: 1–30 Tage.');
+ assert(raw.confirmed===true,'Preis, Steuern, Umfang, Textilverfügbarkeit und Versand bestätigen.');
+ return {totalCents:raw.totalCents,currency:'EUR',summary,delivery,expiresAt:new Date(now+expiresDays*86400000).toISOString()}
+}
+const noCache={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
+function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8',...noCache});res.end(JSON.stringify(body))}
+async function readBody(req,limit=LIMIT){
+ const length=Number(req.headers['content-length']||0);assert(!length||length<=limit,'Anfrage zu groß.',413);
+ let n=0,buf=[];for await(const chunk of req){n+=chunk.length;if(n>limit){throw Object.assign(new Error('Anfrage zu groß.'),{status:413})}buf.push(chunk)}
+ return Buffer.concat(buf)
+}
+async function bodyJSON(req,limit){assert(String(req.headers['content-type']||'').includes('application/json'),'JSON erwartet.',415);try{return JSON.parse((await readBody(req,limit)).toString('utf8'))}catch(err){if(err.status)throw err;throw Object.assign(new Error('Ungültiges JSON.'),{status:400})}}
+function checkoutUrl(value,provider){
+ const u=new URL(value);const ok=provider==='stripe'?u.hostname==='checkout.stripe.com':(['www.paypal.com','www.sandbox.paypal.com'].includes(u.hostname));
+ assert(u.protocol==='https:'&&ok,'Zahlungsdienst meldet eine ungültige Checkout-Adresse.',502);return u.href
+}
+export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Date.now}={}){
+ const docs=path.resolve(env.DOCS_DIR||path.join(root,'..','docs')), data=path.resolve(env.DATA_DIR||path.join(root,'data'));
+ assert(!data.startsWith(docs+path.sep)&&data!==docs,'DATA_DIR darf nicht öffentlich sein.',500);
+ const origin=String(env.PUBLIC_ORIGIN||'http://localhost:8080').replace(/\/$/,'');
+ const parsed=new URL(origin);assert(!parsed.username&&!parsed.password&&parsed.pathname==='/'&&!parsed.search&&!parsed.hash&&(parsed.protocol==='https:'||['localhost','127.0.0.1'].includes(parsed.hostname)),'PUBLIC_ORIGIN muss eine feste HTTPS-Adresse sein.',500);
+ const adminKey=String(env.ADMIN_TOKEN||''),strongAdmin=adminKey.length>=32,quotes=env.QUOTES_ENABLED==='true'&&strongAdmin;
+ const live=env.PAYMENT_MODE==='live';
+ const paymentGate=quotes&&env.PAYMENTS_ENABLED==='true'&&(!live||(env.LIVE_PAYMENTS_CONFIRMED==='true'&&parsed.protocol==='https:'));
+ const stripeKey=String(env.STRIPE_SECRET_KEY||''),stripeWebhook=String(env.STRIPE_WEBHOOK_SECRET||'');
+ const stripeEnabled=paymentGate&&stripeKey.startsWith(live?'sk_live_':'sk_test_')&&stripeWebhook.startsWith('whsec_');
+ const paypalEnabled=paymentGate&&!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET;
+ const providers={stripe:stripeEnabled,paypal:paypalEnabled};
+ const paypalBase=live?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';
+ const locks=new Map(),rate=new Map();
+ const dataReady=fs.mkdir(data,{recursive:true,mode:0o700});
+ function throttle(req,category,max,windowMs){const now=clock(),ip=req.socket.remoteAddress||'unknown';for(const [k,v] of rate)if(now-v.start>v.window)rate.delete(k);const key=category+':'+ip,entry=rate.get(key)||{start:now,count:0,window:windowMs};assert(entry.count<max,'Zu viele Anfragen. Bitte später erneut versuchen.',429);entry.count++;rate.set(key,entry)}
+ const orderPath=id=>{assert(idOk(id),'Anfrage nicht gefunden.',404);return path.join(data,id+'.json')};
+ async function load(id){await dataReady;try{return JSON.parse(await fs.readFile(orderPath(id),'utf8'))}catch(err){if(err.code==='ENOENT')throw Object.assign(new Error('Anfrage nicht gefunden.'),{status:404});throw err}}
+ async function save(record){await dataReady;const p=orderPath(record.id),tmp=p+'.'+randomBytes(8).toString('hex')+'.tmp';await fs.writeFile(tmp,JSON.stringify(record),{mode:0o600,flag:'wx'});await fs.rename(tmp,p)}
+ async function lock(id,fn){const previous=locks.get(id)||Promise.resolve();let release;const current=new Promise(r=>release=r);locks.set(id,current);await previous;try{return await fn()}finally{release();if(locks.get(id)===current)locks.delete(id)}}
+ function admin(req){assert(strongAdmin&&eq(req.headers.authorization||'','Bearer '+adminKey),'Nicht autorisiert.',401)}
+ function authorize(record,token){assert(record.offer&&typeof token==='string'&&eq(hash(token),record.offer.tokenHash),'Angebot nicht gefunden.',404)}
+ const canPay=r=>r.state==='offered'&&new Date(r.offer.expiresAt).getTime()>clock()&&!r.paid;
+ function publicOffer(r){return {reference:r.reference,state:r.state,paid:!!r.paid,items:describeItems(r.request.items),offer:{totalCents:r.offer.totalCents,currency:'EUR',summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt},providers:canPay(r)?providers:{stripe:false,paypal:false},paymentProvider:r.payment?.provider||null,paymentMode:live?'live':'sandbox'}}
+ function adminRecord(r,detail=false){return {id:r.id,reference:r.reference,state:r.state,createdAt:r.createdAt,customer:r.request.customer,items:describeItems(r.request.items),estimateCents:estimate(r.request.items),offer:r.offer?{totalCents:r.offer.totalCents,summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt}:null,paymentProvider:r.payment?.provider||null,paid:r.paid||null,...(detail?{request:r.request}:{})}}
+ async function providerJson(url,options){let response;try{response=await fetchImpl(url,{...options,signal:AbortSignal.timeout(20000)})}catch{throw Object.assign(new Error('Zahlungsdienst nicht erreichbar; nichts erneut auslösen, Status prüfen.'),{status:502})}let j;try{j=await response.json()}catch{throw Object.assign(new Error('Ungültige Antwort des Zahlungsdienstes.'),{status:502})}assert(response.ok,'Zahlungsdienst konnte den Vorgang nicht bestätigen. Bitte Status prüfen.',502);return j}
+ const stripeReq=(resource,form,key)=>providerJson('https://api.stripe.com/v1/'+resource,{method:form?'POST':'GET',headers:{Authorization:'Bearer '+stripeKey,...(form?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(key?{'Idempotency-Key':key}:{})},...(form?{body:new URLSearchParams(form)}:{})});
+ async function paypalToken(){const r=await providerJson(paypalBase+'/v1/oauth2/token',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(env.PAYPAL_CLIENT_ID+':'+env.PAYPAL_CLIENT_SECRET).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'});assert(r.access_token,'PayPal-Authentifizierung fehlgeschlagen.',502);return r.access_token}
+ async function pp(resource,method='GET',body,key){const token=await paypalToken();return providerJson(paypalBase+'/v2/checkout/orders'+resource,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(key?{'PayPal-Request-Id':key}:{})},...(body?{body:JSON.stringify(body)}:{})})}
+ function returnURL(r,token,provider){return origin+'/angebot.html?return='+provider+'&id='+encodeURIComponent(r.id)}
+ async function createPayment(r,token,provider){
+  assert(canPay(r),'Angebot nicht mehr gültig oder bereits bezahlt.',409);assert(providers[provider],'Zahlungsart ist nicht freigeschaltet.',503);if(provider==='stripe'&&!r.payment?.url)assert(new Date(r.offer.expiresAt).getTime()>clock()+1800000,'Das Angebot läuft in Kürze ab. Bitte M&J Print kontaktieren.',409);
+  // One provider attempt per offer prevents overlapping charges. Retry the same attempt with the same idempotency key.
+  if(r.payment)assert(r.payment.provider===provider,'Eine andere Zahlungsart wurde bereits gestartet. Bitte M&J Print kontaktieren.',409);
+  else {r.payment={provider,attempt:randomUUID(),externalId:null,url:null};await save(r)}
+  if(r.payment.url)return r.payment.url;
+  const destination=returnURL(r,token,provider),cancel=destination.replace('?return=','?cancel='),key='mj-'+r.payment.attempt;
+  if(provider==='stripe'){
+   const expires=Math.min(Math.floor(clock()/1000)+86390,Math.floor(new Date(r.offer.expiresAt).getTime()/1000));
+   const session=await stripeReq('checkout/sessions',{
+    mode:'payment',expires_at:String(expires),'payment_method_types[0]':'card','line_items[0][price_data][currency]':'eur',
+    'line_items[0][price_data][product_data][name]':'M&J Print Angebot '+r.reference,
+    'line_items[0][price_data][unit_amount]':String(r.offer.totalCents),'line_items[0][quantity]':'1',
+    client_reference_id:r.id,'metadata[quote_id]':r.id,'payment_intent_data[metadata][quote_id]':r.id,
+    customer_email:r.request.customer.email,success_url:destination,cancel_url:cancel
+   },key);assert(typeof session.id==='string'&&session.id.startsWith('cs_'),'Stripe-Sitzung fehlt.',502);
+   r.payment.externalId=session.id;r.payment.url=checkoutUrl(session.url,'stripe');await save(r);
+  }else{
+   const order=await pp('','POST',{intent:'CAPTURE',purchase_units:[{reference_id:r.id,custom_id:r.id,description:'M&J Print Angebot '+r.reference,amount:{currency_code:'EUR',value:euro(r.offer.totalCents)}}],payment_source:{paypal:{experience_context:{user_action:'PAY_NOW',return_url:destination,cancel_url:cancel,shipping_preference:'NO_SHIPPING'}}}},key);
+   assert(typeof order.id==='string'&&/^[A-Za-z0-9]+$/.test(order.id),'PayPal-Bestellnummer fehlt.',502);
+   r.payment.externalId=order.id;const link=order.links?.find(v=>v.rel==='approve'||v.rel==='payer-action')?.href;assert(link,'PayPal-Freigabelink fehlt.',502);
+   r.payment.url=checkoutUrl(link,'paypal');await save(r)
+  }
+  return r.payment.url
+ }
+ async function markPaid(r,provider,transaction){if(r.paid)return;if(r.state==='offered'){r.paid={provider,transaction,at:new Date(clock()).toISOString(),totalCents:r.offer.totalCents};r.state='paid';await save(r)}}
+ function checkStripe(r,s){assert(s.id===r.payment.externalId&&s.client_reference_id===r.id&&s.metadata?.quote_id===r.id&&s.amount_total===r.offer.totalCents&&s.currency==='eur','Stripe-Zahlungsdaten stimmen nicht mit dem Angebot überein.',409);return s.payment_status==='paid'&&s.status==='complete'}
+ function checkPayPal(r,o){assert(o.id===r.payment.externalId&&o.purchase_units?.length===1,'PayPal-Zahlungsdaten stimmen nicht mit dem Angebot überein.',409);const u=o.purchase_units[0];assert(u.reference_id===r.id&&u.custom_id===r.id&&u.amount?.currency_code==='EUR'&&u.amount?.value===euro(r.offer.totalCents),'PayPal-Betrag stimmt nicht mit dem Angebot überein.',409);const captures=u.payments?.captures||[];const completed=captures.filter(c=>c.status==='COMPLETED');if(o.status==='COMPLETED'&&completed.length===1&&completed[0].amount?.currency_code==='EUR'&&completed[0].amount?.value===euro(r.offer.totalCents))return completed[0].id;return null}
+ async function reconcile(r,{capture=false}={}){
+  if(r.paid||!r.payment?.externalId)return;
+  if(r.payment.provider==='stripe'){
+   assert(stripeKey,'Stripe nicht konfiguriert.',503);
+   const s=await stripeReq('checkout/sessions/'+encodeURIComponent(r.payment.externalId));if(checkStripe(r,s))await markPaid(r,'stripe',String(s.payment_intent||s.id));
+  } else {
+   assert(env.PAYPAL_CLIENT_ID&&env.PAYPAL_CLIENT_SECRET,'PayPal nicht konfiguriert.',503);
+   let o=await pp('/'+encodeURIComponent(r.payment.externalId));let id=checkPayPal(r,o);
+   // Capture only when the payer returned from PayPal, or explicitly requests capture after approval.
+   if(!id&&capture&&canPay(r)&&paypalEnabled&&o.status==='APPROVED'){
+    o=await pp('/'+encodeURIComponent(r.payment.externalId)+'/capture','POST',{},'capture-'+r.payment.attempt);id=checkPayPal(r,o)
+   }
+   if(id)await markPaid(r,'paypal',id)
+  }
+ }
+ async function stripeEvent(req,res){
+  assert(stripeWebhook&&stripeKey,'Webhook nicht eingerichtet.',503);
+  const bytes=await readBody(req,1024*1024),parts=String(req.headers['stripe-signature']||'').split(','),ts=parts.find(v=>v.startsWith('t='))?.slice(2),signatures=parts.filter(v=>v.startsWith('v1=')).map(v=>v.slice(3));
+  assert(/^\d+$/.test(ts||'')&&Math.abs(clock()/1000-Number(ts))<=300,'Ungültige Webhook-Signatur.',400);
+  const sig=createHmac('sha256',stripeWebhook).update(ts+'.').update(bytes).digest('hex');assert(signatures.some(s=>eq(s,sig)),'Ungültige Webhook-Signatur.',400);
+  const event=JSON.parse(bytes.toString('utf8'));
+  if(['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)){
+   const id=event.data?.object?.metadata?.quote_id;
+   if(idOk(id))await lock(id,async()=>{const r=await load(id);if(r.payment?.provider==='stripe'&&r.payment.externalId===event.data.object.id)await reconcile(r)})
+  }json(res,200,{received:true})
+ }
+ const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
+ async function staticFile(req,res,url){
+  assert(req.method==='GET'||req.method==='HEAD','Methode nicht erlaubt.',405);
+  const name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);
+  assert(!name.split('/').some(s=>s==='..'||s.startsWith('.'))&&!name.includes('\\'),'Nicht gefunden.',404);
+  const file=path.resolve(docs,'.'+name);assert(file.startsWith(docs+path.sep),'Nicht gefunden.',404);const type=types[path.extname(file)];assert(type,'Nicht gefunden.',404);
+  let bytes;try{bytes=await fs.readFile(file)}catch{throw Object.assign(new Error('Nicht gefunden.'),{status:404})}
+  res.writeHead(200,{'Content-Type':type,...noCache,'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' mailto:",'Permissions-Policy':'camera=(), microphone=(), geolocation=()'});res.end(req.method==='HEAD'?undefined:bytes)
+ }
+ const app=http.createServer(async(req,res)=>{
+  try{
+   const url=new URL(req.url,origin),route=url.pathname;
+   if(!route.startsWith('/api/studio/'))return await staticFile(req,res,url);
+   if(route==='/api/studio/stripe-webhook'&&req.method==='POST')return await stripeEvent(req,res);
+   if(req.method!=='GET'&&req.method!=='HEAD'){
+    assert(!req.headers.origin||eq(req.headers.origin,origin),'Unzulässige Herkunft.',403)
+   }
+   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes,providers,paymentMode:live?'live':'sandbox'});
+   if(route==='/api/studio/quotes'&&req.method==='POST'){
+    assert(quotes,'Online-Anfragen noch nicht freigeschaltet.',503);throttle(req,'quote',8,3600000);
+    const request=validateQuote(await bodyJSON(req));const id=randomUUID(),reference='MJ-'+id.slice(0,8).toUpperCase();
+    await save({id,reference,createdAt:new Date(clock()).toISOString(),state:'requested',request,offer:null,payment:null,paid:null});return json(res,201,{reference})
+   }
+   if(route==='/api/studio/admin/list'&&req.method==='GET'){
+    admin(req);await dataReady;const files=(await fs.readdir(data)).filter(n=>/^[\da-f-]{36}\.json$/.test(n)).slice(-500);const records=await Promise.all(files.map(n=>load(n.slice(0,-5))));return json(res,200,{quotes:records.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(r=>adminRecord(r))})
+   }
+   if(route==='/api/studio/admin/detail'&&req.method==='POST'){
+    admin(req);const {id}=await bodyJSON(req,4096);return json(res,200,adminRecord(await load(id),true))
+   }
+   if(route==='/api/studio/admin/offer'&&req.method==='POST'){
+    admin(req);const b=await bodyJSON(req,16384);assert(idOk(b.id),'Ungültige Anfrage.',404);
+    return await lock(b.id,async()=>{const r=await load(b.id);assert(r.state==='requested'||(r.state==='offered'&&!r.payment),'Angebot kann nach Zahlungsstart nicht ohne manuelle Prüfung geändert werden.',409);const offer=validateOffer(b,clock()),token=randomBytes(32).toString('base64url');r.offer={...offer,tokenHash:hash(token)};r.state='offered';await save(r);return json(res,200,{reference:r.reference,url:origin+'/angebot.html#id='+encodeURIComponent(r.id)+'&token='+encodeURIComponent(token)})})
+   }
+   if(route==='/api/studio/admin/reconcile'&&req.method==='POST'){
+    admin(req);const {id}=await bodyJSON(req,4096);assert(idOk(id),'Ungültige Anfrage.',404);return await lock(id,async()=>{const r=await load(id);await reconcile(r);return json(res,200,adminRecord(r))})
+   }
+   if(['/api/studio/offer','/api/studio/start-payment','/api/studio/confirm-payment'].includes(route)&&req.method==='POST'){
+    throttle(req,'offer',45,60000);const b=await bodyJSON(req,8192);assert(idOk(b.id),'Angebot nicht gefunden.',404);
+    return await lock(b.id,async()=>{const r=await load(b.id);authorize(r,b.token);
+     if(route.endsWith('/offer'))return json(res,200,publicOffer(r));
+     if(route.endsWith('/start-payment')){assert(b.accepted===true&&['stripe','paypal'].includes(b.provider),'Kaufbestätigung fehlt.');const url=await createPayment(r,b.token,b.provider);return json(res,200,{url})}
+     await reconcile(r,{capture:b.capture===true});return json(res,200,publicOffer(r))
+    })
+   }
+   return json(res,404,{error:'Nicht gefunden.'})
+  }catch(err){if(res.headersSent){res.end();return}const status=err.status||500;json(res,status,{error:status===500?'Interner Fehler. Bitte M&J Print kontaktieren.':err.message});if(status>=500)console.error('Shop error',status,err.message)}
+ });
+ app.requestTimeout=60000;return {app,providers,quotes,dataReady}
+}
+if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
+ const {app,dataReady}=createShop();await dataReady;const port=Number(process.env.PORT||8080),host=process.env.HOST||'127.0.0.1';app.listen(port,host,()=>console.log('M&J Print server listening on '+host+':'+port))
+}
