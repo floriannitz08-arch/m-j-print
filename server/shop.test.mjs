@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createHmac} from 'node:crypto';
+import {createHmac,randomUUID} from 'node:crypto';
 import {createShop,validateQuote,estimate} from './shop.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
-const sample=()=>({format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,color:0,qty:{M:2},objects:{front:[{type:'text',x:.5,y:.5,scale:.6,rotation:0,opacity:1,flip:false,color:'#ffffff',text:'TEAM',font:'Arial',weight:'bold'}],back:[],left:[],right:[]}}]});
+const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==';
+const sample=()=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,color:0,qty:{M:2},objects:{front:[{type:'text',x:.5,y:.5,scale:.6,rotation:0,opacity:1,flip:false,color:'#ffffff',text:'TEAM',font:'Arial',weight:'bold'}],back:[],left:[],right:[]}}]});
 test('server validates cart without trusting client price and disallows invalid data',()=>{
  const raw=sample();raw.items[0].price=1;const q=validateQuote(raw);assert.equal(estimate(q.items),3590);assert.equal(q.items[0].price,undefined);
  assert.throws(()=>validateQuote({...raw,consent:false}));raw.items[0].qty.M=-1;assert.throws(()=>validateQuote(raw));
@@ -34,12 +35,12 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
  if(url.endsWith('/FAKEORDER123'))return send(ppOrder);
  throw Error('unexpected provider '+url)
  };
- const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend});
+ const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
  await dataReady;
  try{
   await new Promise((resolve,reject)=>{app.once('error',reject);app.listen(0,'127.0.0.1',resolve)});
   const base='http://127.0.0.1:'+app.address().port+'/api/studio/';
-  const call=async(route,body,admin=false)=>{const res=await fetch(base+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(admin?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});return [res.status,await res.json()]};
+  const call=async(route,body,admin=false)=>{const res=await fetch(base+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json','Origin':'http://localhost:8080','X-MJ-Quote':'1'}:{}),...(admin?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});return [res.status,await res.json()]};
   assert.equal((await call('admin/list'))[0],401);assert.equal((await call('config'))[1].quotes,true);
   async function create(total){
    const [status,out]=await call('quotes',sample());assert.equal(status,201);
@@ -66,5 +67,28 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
   ppOrder.status='APPROVED';assert.equal((await call('confirm-payment',{...q2,capture:true}))[1].paid,true);
   assert.equal((await call('confirm-payment',{...q2,capture:true}))[1].paid,true);assert.equal(captureCount,1);assert.equal(ppCreates,1);
   assert.equal((await call('admin/list',undefined,true))[1].quotes.filter(x=>x.state==='paid').length,2)
+ }finally{if(app.listening)await new Promise(r=>app.close(r));await fs.rm(data,{recursive:true,force:true})}
+});
+test('direct enquiry email: fixed recipient, customer reply address, complete original and four-view image attachment; retry deduplicated',async()=>{
+ const data=await fs.mkdtemp(path.join(root,'data-test-'));let mails=[],fail=false;
+ const origin='http://localhost:8080',token='a'.repeat(46);
+ const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:origin,ADMIN_TOKEN:token,QUOTES_ENABLED:'true'},sendQuoteMail:async m=>{mails.push(m);if(fail)throw Error('SMTP failed')}});
+ await dataReady;
+ try{
+  await new Promise(r=>app.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.address().port+'/api/studio/';
+  const call=async(body,headers={})=>{const res=await fetch(base+'quotes',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,'X-MJ-Quote':'1',...headers},body:JSON.stringify(body)});return [res.status,await res.json()]};
+  const q=sample();q.customer.phone='0123456';q.customer.company='Beispiel GmbH';q.customer.note='Bitte bis Freitag';q.customer.recipient='evil@example.invalid';
+  const original='data:image/png;base64,iVBORw0KGgo=';q.items[0].objects.back=[{type:'image',src:original,name:'Logo.png',aspect:1,pixelWidth:100,pixelHeight:100,x:.5,y:.5,scale:.5,rotation:0,opacity:1}];
+  assert.equal((await call(q,{Origin:'https://wrong.invalid'}))[0],403);
+  const [status,out]=await call(q);assert.equal(status,201);assert.equal(out.emailSent,true);assert.equal(mails.length,1);
+  const mail=mails[0];assert.equal(mail.to.address,'info@mj-print.de');assert.equal(mail.replyTo.address,q.customer.email);assert.match(mail.text,/Beispiel GmbH/);assert.match(mail.text,/0123456/);assert.match(mail.text,/Bitte bis Freitag/);assert.match(mail.text,/T-Shirt.*Schwarz.*2 Stück/);assert.match(mail.text,/Hinten/);assert.equal(mail.attachments.length,2);
+  assert.equal(JSON.parse(mail.attachments[0].content).items[0].objects.back[0].src,original);assert.equal(mail.attachments[1].content.toString('base64'),jpeg.split(',')[1]);
+  assert.equal((await call(q))[0],200);assert.equal(mails.length,1);
+  assert.equal((await call({...q,customer:{...q.customer,name:'Anders'}}))[0],409);
+  const invalid=sample();invalid.previews=['data:image/jpeg;base64,abcd'];assert.equal((await call(invalid))[0],400);
+  const injected=sample();injected.customer.email='a@example.invalid,b@example.invalid';assert.equal((await call(injected))[0],400);
+  fail=true;const bad=sample(),[badStatus,badOut]=await call(bad);assert.equal(badStatus,502);assert.equal(badOut.emailSent,false);assert.equal(badOut.saved,true);assert.equal(mails.length,2);
+  assert.equal((await call(bad))[0],502);assert.equal(mails.length,2);
+  const list=await fetch(base+'admin/list',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json());assert.equal(list.quotes.find(r=>r.reference===badOut.reference).emailStatus,'failed');assert.equal(list.quotes.find(r=>r.reference===out.reference).emailStatus,'sent');
  }finally{if(app.listening)await new Promise(r=>app.close(r));await fs.rm(data,{recursive:true,force:true})}
 });

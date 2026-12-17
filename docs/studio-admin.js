@@ -3,15 +3,16 @@
  const $=id=>document.getElementById(id);let token='',records=[],detail=null,link='',busy=false;
  const euro=cents=>(cents/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),status=t=>$('adminStatus').textContent=t;
  const states={requested:'Anfrage',offered:'Angebot erstellt',paid:'Bezahlt'};
+ const mailStates={sent:'E-Mail angenommen',pending:'E-Mail nicht bestätigt',failed:'E-Mail nicht bestätigt',legacy:'Ältere Anfrage'};
  async function api(route,body){
   const res=await fetch('api/studio/admin/'+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Server nicht erreichbar.');return data
  }
  function renderList(){const list=$('adminList');list.replaceChildren();if(!records.length){const p=document.createElement('p');p.textContent='Noch keine Anfragen.';list.append(p)}
-  for(const r of records){const b=document.createElement('button');b.className='admin-item';if(detail?.id===r.id)b.classList.add('selected');b.textContent=r.reference+' · '+states[r.state]+' · '+r.customer.name+' · '+new Date(r.createdAt).toLocaleDateString('de-DE');b.onclick=()=>loadDetail(r.id);list.append(b)}
+  for(const r of records){const b=document.createElement('button');b.className='admin-item';if(detail?.id===r.id)b.classList.add('selected');b.textContent=r.reference+' · '+states[r.state]+' · '+(mailStates[r.emailStatus]||'E-Mail-Status unbekannt')+' · '+r.customer.name+' · '+new Date(r.createdAt).toLocaleDateString('de-DE');b.onclick=()=>loadDetail(r.id);list.append(b)}
  }
  async function refresh(){if(busy)return;busy=true;try{records=(await api('list')).quotes;$('adminPanel').hidden=false;$('adminActions').hidden=false;$('loginForm').hidden=true;renderList();status(records.length+' Anfrage(n) geladen.')}catch(e){status(e.message);logout(false)}finally{busy=false}}
- function displayDetail(r){detail=r;$('detailPanel').hidden=false;$('detailRef').textContent=r.reference+' · '+states[r.state];$('detailContact').textContent=[r.customer.name,r.customer.company,r.customer.email,'Lieferung: '+r.customer.delivery+' '+r.customer.destination,'Zahlungswunsch: '+r.customer.payment,r.customer.note].filter(Boolean).join('\n');$('detailItems').replaceChildren();for(const i of r.items){const li=document.createElement('li');li.textContent=i.product+' · '+i.color+' · '+i.quantity+' Stück\n'+i.sizes+'\n'+i.positions.join(', ');$('detailItems').append(li)}$('detailPrice').textContent='Unverbindliche Richtpreise: ab '+euro(r.estimateCents);
+ function displayDetail(r){detail=r;$('detailPanel').hidden=false;$('detailRef').textContent=r.reference+' · '+states[r.state];$('detailContact').textContent=[r.customer.name,r.customer.company,r.customer.email,r.customer.phone,'E-Mail-Status: '+(mailStates[r.emailStatus]||'Unbekannt'),'Lieferung: '+r.customer.delivery+' '+r.customer.destination,r.customer.payment&&r.customer.payment!=='undecided'?'Zahlungswunsch: '+r.customer.payment:'',r.customer.note].filter(Boolean).join('\n');$('detailItems').replaceChildren();for(const i of r.items){const li=document.createElement('li');li.textContent=i.product+' · '+i.color+' · '+i.quantity+' Stück\n'+i.sizes+'\n'+i.positions.join(', ');$('detailItems').append(li)}$('detailPrice').textContent='Unverbindliche Richtpreise: ab '+euro(r.estimateCents);
   $('currentOffer').hidden=!r.offer;$('currentOffer').textContent=r.offer?('Angebot: '+euro(r.offer.totalCents)+' · '+r.offer.summary+' · '+r.offer.delivery+(r.paid?' · Zahlung bestätigt':'')+(r.paymentProvider?' · Zahlungsart: '+r.paymentProvider:'')):'';
   $('refreshTransaction').hidden=!r.paymentProvider||!!r.paid;$('offerForm').hidden=r.state==='paid'||!!r.paymentProvider;$('offerConfirm').checked=false;
   $('finalPrice').value=r.offer?(r.offer.totalCents/100).toFixed(2).replace('.',','):'';$('offerSummary').value=r.offer?.summary||'';$('offerDelivery').value=r.offer?.delivery||'';$('offerLink').hidden=true;link='';renderList()
@@ -28,3 +29,4 @@
  $('mailOfferLink').onclick=()=>{if(link&&detail){const body='Guten Tag '+detail.customer.name+',\n\nIhr individuelles M&J Print-Angebot finden Sie hier:\n'+link+'\n\nBitte prüfen Sie die Angaben vor der Bestellung.\n\nViele Grüße\nM&J Print';location.href='mailto:'+encodeURIComponent(detail.customer.email)+'?subject='+encodeURIComponent('Ihr Angebot '+detail.reference)+'&body='+encodeURIComponent(body)}};
  $('refreshTransaction').onclick=async()=>{if(!detail)return;try{await api('reconcile',{id:detail.id});await loadDetail(detail.id)}catch(e){status(e.message)}};
 })();
+

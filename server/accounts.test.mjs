@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -9,7 +10,8 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 const safePass='unique test password 2026!',newPass='another test password 2026!';
 const origin='https://example.invalid';
 const email1='one@example.invalid',email2='two@example.invalid';
-const quote=e=>({format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:e,company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,color:0,qty:{M:1},objects:{front:[],back:[],left:[],right:[]}}]});
+const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==';
+const quote=e=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:e,company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,color:0,qty:{M:1},objects:{front:[],back:[],left:[],right:[]}}]});
 test('accounts are unavailable by default, even with an enable flag but no SMTP',async()=>{
  for(const env of [{},{ACCOUNTS_ENABLED:'true'}]){
   const dir=await fs.mkdtemp(path.join(root,'accounts-test-'));try{const s=createShop({env:{...env,DATA_DIR:dir}});await s.dataReady;assert.equal(s.accounts.enabled,false);assert.equal((await fs.readdir(dir)).includes('accounts.sqlite'),false)}finally{await fs.rm(dir,{recursive:true,force:true})}
@@ -17,10 +19,10 @@ test('accounts are unavailable by default, even with an enable flag but no SMTP'
 });
 test('verified registration, isolation, address CRUD, account quote history, password reset and deletion',async()=>{
  const dir=await fs.mkdtemp(path.join(root,'accounts-test-')),mails=[];
- const s=createShop({env:{DATA_DIR:dir,PUBLIC_ORIGIN:origin,ACCOUNTS_ENABLED:'true',QUOTES_ENABLED:'true',ADMIN_TOKEN:'a'.repeat(46)},sendAccountMail:async m=>{mails.push(m)}});await s.dataReady;assert.equal(s.accounts.enabled,true);
+ const s=createShop({env:{DATA_DIR:dir,PUBLIC_ORIGIN:origin,ACCOUNTS_ENABLED:'true',QUOTES_ENABLED:'true',ADMIN_TOKEN:'a'.repeat(46)},sendAccountMail:async m=>{mails.push(m)},sendQuoteMail:async()=>{}});await s.dataReady;assert.equal(s.accounts.enabled,true);
  await new Promise((ok,fail)=>{s.app.once('error',fail);s.app.listen(0,'127.0.0.1',ok)});
  const base='http://127.0.0.1:'+s.app.address().port+'/api/';
- const call=async(route,body,cookie,overrides={})=>{const r=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json','Origin':origin,'X-MJ-Account':'1'}),...(cookie?{Cookie:cookie}:{}),...overrides},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')}};
+ const call=async(route,body,cookie,overrides={})=>{const r=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json','Origin':origin,'X-MJ-Account':'1','X-MJ-Quote':'1'}),...(cookie?{Cookie:cookie}:{}),...overrides},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')}};
  const extract=(email,action)=>{const mail=mails.findLast(x=>x.to===email&&x.text.includes('#'+action+'='));assert.ok(mail);return new URL(mail.text.match(/https:\/\/[^\s]+/)[0]).hash.split('=')[1]};
  try{
   assert.deepEqual((await call('account/config')).data,{enabled:true});assert.equal((await call('account/me')).data.account,null);

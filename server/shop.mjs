@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID,randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {createAccounts} from './accounts.mjs';
+import {createQuoteMailer,validatePreviews,buildQuoteMail} from './quote-mail.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const names=['Tanktop','T-Shirt','Longsleeve','Pullover','Hoodie','Poloshirt'];
@@ -23,9 +24,9 @@ const euro=cents=>(cents/100).toFixed(2);
 export function validateQuote(raw){
  assert(raw?.format==='mj-print-quote-v2'&&Array.isArray(raw.items)&&raw.items.length>0&&raw.items.length<=20,'Ungültige Anfrage.');
  assert(raw.consent===true,'Bitte Datenschutzhinweise bestätigen.');
- const b=raw.customer||{},customer={name:clean(b.name,120),email:clean(b.email,200),company:clean(b.company,160),delivery:b.delivery,destination:clean(b.destination,140),note:clean(b.note,1000),payment:b.payment};
+ const b=raw.customer||{},customer={name:clean(b.name,120),email:clean(b.email,200),company:clean(b.company,160),phone:clean(b.phone,60),delivery:b.delivery,destination:clean(b.destination,140),note:clean(b.note,1000),payment:b.payment||'undecided'};
  assert(customer.name&&emailOk(customer.email),'Name oder E-Mail ungültig.');
- assert(['pickup','shipping'].includes(customer.delivery)&&(['stripe','paypal'].includes(customer.payment)),'Ungültige Liefer- oder Zahlungsoption.');
+ assert(['pickup','shipping'].includes(customer.delivery)&&(['stripe','paypal','undecided'].includes(customer.payment)),'Ungültige Liefer- oder Zahlungsoption.');
  if(customer.delivery==='shipping')assert(customer.destination,'Versandziel fehlt.');else customer.destination='';
  const items=raw.items.map(p=>{
   assert(p&&Number.isInteger(p.product)&&p.product>=0&&p.product<names.length&&Number.isInteger(p.color)&&p.color>=0&&p.color<colors.length,'Ungültiges Produkt.');
@@ -76,14 +77,15 @@ function checkoutUrl(value,provider){
  const u=new URL(value);const ok=provider==='stripe'?u.hostname==='checkout.stripe.com':(['www.paypal.com','www.sandbox.paypal.com'].includes(u.hostname));
  assert(u.protocol==='https:'&&ok,'Zahlungsdienst meldet eine ungültige Checkout-Adresse.',502);return u.href
 }
-export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Date.now,sendAccountMail}={}){
+export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Date.now,sendAccountMail,sendQuoteMail}={}){
  const docs=path.resolve(env.DOCS_DIR||path.join(root,'..','docs')), data=path.resolve(env.DATA_DIR||path.join(root,'data'));
  assert(!data.startsWith(docs+path.sep)&&data!==docs,'DATA_DIR darf nicht öffentlich sein.',500);
  const origin=String(env.PUBLIC_ORIGIN||'http://localhost:8080').replace(/\/$/,'');
  const parsed=new URL(origin);assert(!parsed.username&&!parsed.password&&parsed.pathname==='/'&&!parsed.search&&!parsed.hash&&(parsed.protocol==='https:'||['localhost','127.0.0.1'].includes(parsed.hostname)),'PUBLIC_ORIGIN muss eine feste HTTPS-Adresse sein.',500);
- const adminKey=String(env.ADMIN_TOKEN||''),strongAdmin=adminKey.length>=32,quotes=env.QUOTES_ENABLED==='true'&&strongAdmin;
+ const adminKey=String(env.ADMIN_TOKEN||''),strongAdmin=adminKey.length>=32,quoteWanted=env.QUOTES_ENABLED==='true'&&strongAdmin;
+ const quoteMailer=createQuoteMailer({env,sendMail:sendQuoteMail,wanted:quoteWanted});
  const live=env.PAYMENT_MODE==='live';
- const paymentGate=quotes&&env.PAYMENTS_ENABLED==='true'&&(!live||(env.LIVE_PAYMENTS_CONFIRMED==='true'&&parsed.protocol==='https:'));
+ const paymentGate=quoteWanted&&env.PAYMENTS_ENABLED==='true'&&(!live||(env.LIVE_PAYMENTS_CONFIRMED==='true'&&parsed.protocol==='https:'));
  const stripeKey=String(env.STRIPE_SECRET_KEY||''),stripeWebhook=String(env.STRIPE_WEBHOOK_SECRET||'');
  const stripeEnabled=paymentGate&&stripeKey.startsWith(live?'sk_live_':'sk_test_')&&stripeWebhook.startsWith('whsec_');
  const paypalEnabled=paymentGate&&!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET;
@@ -92,7 +94,7 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
  const locks=new Map(),rate=new Map();
  const baseReady=fs.mkdir(data,{recursive:true,mode:0o700});
  const accounts=createAccounts({env,origin,data,baseReady,clock,sendMail:sendAccountMail,loadQuote:load});
- const dataReady=Promise.all([baseReady,accounts.ready]);
+ const dataReady=Promise.all([baseReady,accounts.ready,quoteMailer.ready]);
  function throttle(req,category,max,windowMs){const now=clock(),ip=req.socket.remoteAddress||'unknown';for(const [k,v] of rate)if(now-v.start>v.window)rate.delete(k);const key=category+':'+ip,entry=rate.get(key)||{start:now,count:0,window:windowMs};assert(entry.count<max,'Zu viele Anfragen. Bitte später erneut versuchen.',429);entry.count++;rate.set(key,entry)}
  const orderPath=id=>{assert(idOk(id),'Anfrage nicht gefunden.',404);return path.join(data,id+'.json')};
  async function load(id){await dataReady;try{return JSON.parse(await fs.readFile(orderPath(id),'utf8'))}catch(err){if(err.code==='ENOENT')throw Object.assign(new Error('Anfrage nicht gefunden.'),{status:404});throw err}}
@@ -102,7 +104,7 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
  function authorize(record,token){assert(record.offer&&typeof token==='string'&&eq(hash(token),record.offer.tokenHash),'Angebot nicht gefunden.',404)}
  const canPay=r=>r.state==='offered'&&new Date(r.offer.expiresAt).getTime()>clock()&&!r.paid;
  function publicOffer(r){return {reference:r.reference,state:r.state,paid:!!r.paid,items:describeItems(r.request.items),offer:{totalCents:r.offer.totalCents,currency:'EUR',summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt},providers:canPay(r)?providers:{stripe:false,paypal:false},paymentProvider:r.payment?.provider||null,paymentMode:live?'live':'sandbox'}}
- function adminRecord(r,detail=false){return {id:r.id,reference:r.reference,state:r.state,createdAt:r.createdAt,customer:r.request.customer,items:describeItems(r.request.items),estimateCents:estimate(r.request.items),offer:r.offer?{totalCents:r.offer.totalCents,summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt}:null,paymentProvider:r.payment?.provider||null,paid:r.paid||null,...(detail?{request:r.request}:{})}}
+ function adminRecord(r,detail=false){return {id:r.id,reference:r.reference,state:r.state,emailStatus:r.emailStatus||'legacy',createdAt:r.createdAt,customer:r.request.customer,items:describeItems(r.request.items),estimateCents:estimate(r.request.items),offer:r.offer?{totalCents:r.offer.totalCents,summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt}:null,paymentProvider:r.payment?.provider||null,paid:r.paid||null,...(detail?{request:r.request}:{})}}
  async function providerJson(url,options){let response;try{response=await fetchImpl(url,{...options,signal:AbortSignal.timeout(20000)})}catch{throw Object.assign(new Error('Zahlungsdienst nicht erreichbar; nichts erneut auslösen, Status prüfen.'),{status:502})}let j;try{j=await response.json()}catch{throw Object.assign(new Error('Ungültige Antwort des Zahlungsdienstes.'),{status:502})}assert(response.ok,'Zahlungsdienst konnte den Vorgang nicht bestätigen. Bitte Status prüfen.',502);return j}
  const stripeReq=(resource,form,key)=>providerJson('https://api.stripe.com/v1/'+resource,{method:form?'POST':'GET',headers:{Authorization:'Bearer '+stripeKey,...(form?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(key?{'Idempotency-Key':key}:{})},...(form?{body:new URLSearchParams(form)}:{})});
  async function paypalToken(){const r=await providerJson(paypalBase+'/v1/oauth2/token',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(env.PAYPAL_CLIENT_ID+':'+env.PAYPAL_CLIENT_SECRET).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'});assert(r.access_token,'PayPal-Authentifizierung fehlgeschlagen.',502);return r.access_token}
@@ -180,12 +182,29 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
    if(req.method!=='GET'&&req.method!=='HEAD'){
     assert(!req.headers.origin||eq(req.headers.origin,origin),'Unzulässige Herkunft.',403)
    }
-   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes,providers,accounts:accounts.enabled,paymentMode:live?'live':'sandbox'});
+   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes:quoteMailer.enabled,providers,accounts:accounts.enabled,paymentMode:live?'live':'sandbox'});
    if(route==='/api/studio/quotes'&&req.method==='POST'){
-    assert(quotes,'Online-Anfragen noch nicht freigeschaltet.',503);throttle(req,'quote',8,3600000);
-    const request=validateQuote(await bodyJSON(req));const id=randomUUID(),reference='MJ-'+id.slice(0,8).toUpperCase();
-    await save({id,reference,createdAt:new Date(clock()).toISOString(),state:'requested',request,offer:null,payment:null,paid:null});
-    try{accounts.linkQuote(req,id,request.customer.email)}catch{console.error('Could not link saved quote to customer account.')}return json(res,201,{reference})
+    assert(quoteMailer.enabled,'Online-Anfragen und E-Mail-Versand noch nicht freigeschaltet.',503);
+    assert(eq(req.headers.origin,origin)&&req.headers['x-mj-quote']==='1','Unzulässige Herkunft.',403);
+    throttle(req,'quote',8,3600000);
+    const raw=await bodyJSON(req),id=raw.submissionId;
+    assert(idOk(id),'Ungültige Anfragenummer.');
+    const request=validateQuote(raw),previews=validatePreviews(raw.previews,request.items.length),fingerprint=hash(JSON.stringify(raw)),reference='MJ-'+id.slice(0,8).toUpperCase();
+    return await lock(id,async()=>{
+     let record;try{record=await load(id)}catch(err){if(err.status!==404)throw err}
+     if(record){
+      assert(eq(record.fingerprint,fingerprint),'Anfragenummer bereits verwendet.',409);
+      if(record.emailStatus==='sent')return json(res,200,{reference,emailSent:true});
+      // Never send a second automatic email after an uncertain SMTP result.
+      return json(res,502,{reference,emailSent:false,saved:true,error:'Die Anfrage wurde gespeichert, der E-Mail-Versand konnte nicht bestätigt werden. Bitte M&J Print mit dieser Referenz kontaktieren.'});
+     }
+     record={id,reference,fingerprint,createdAt:new Date(clock()).toISOString(),state:'requested',request,previews,emailStatus:'pending',offer:null,payment:null,paid:null};
+     const message=buildQuoteMail(record,describeItems(request.items));
+     await save(record);
+     try{accounts.linkQuote(req,id,request.customer.email)}catch{console.error('Could not link saved quote to customer account.')}
+     try{await quoteMailer.send(message)}catch{record.emailStatus='failed';await save(record);console.error('Quote email delivery not confirmed: '+reference);return json(res,502,{reference,emailSent:false,saved:true,error:'Die Anfrage wurde gespeichert, der E-Mail-Versand konnte nicht bestätigt werden. Bitte M&J Print mit dieser Referenz kontaktieren.'})}
+     record.emailStatus='sent';await save(record);return json(res,201,{reference,emailSent:true})
+    })
    }
    if(route==='/api/studio/admin/list'&&req.method==='GET'){
     admin(req);await dataReady;const files=(await fs.readdir(data)).filter(n=>/^[\da-f-]{36}\.json$/.test(n)).slice(-500);const records=await Promise.all(files.map(n=>load(n.slice(0,-5))));return json(res,200,{quotes:records.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(r=>adminRecord(r))})
@@ -211,7 +230,7 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
    return json(res,404,{error:'Nicht gefunden.'})
   }catch(err){if(res.headersSent){res.end();return}const status=err.status||500;json(res,status,{error:status===500?'Interner Fehler. Bitte M&J Print kontaktieren.':err.message});if(status>=500)console.error('Shop error',status,err.message)}
  });
- app.requestTimeout=60000;app.on('close',()=>accounts.close());return {app,providers,quotes,dataReady,accounts}
+ app.requestTimeout=60000;app.on('close',()=>accounts.close());return {app,providers,get quotes(){return quoteMailer.enabled},dataReady,accounts}
 }
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
  const {app,dataReady}=createShop();await dataReady;const port=Number(process.env.PORT||8080),host=process.env.HOST||'127.0.0.1';app.listen(port,host,()=>console.log('M&J Print server listening on '+host+':'+port))

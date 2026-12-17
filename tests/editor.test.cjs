@@ -10,17 +10,39 @@ const mainCanvas=createCanvas(600,600);mainCanvas.getBoundingClientRect=()=>({le
 const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?createCanvas(512,512):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
 const oldAppend=El.prototype.append;El.prototype.append=function(...x){oldAppend.apply(this,x);for(const item of x)if(item.id)elements.set(item.id,item)};
 class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value):value}get src(){return super.src}}
-const context=vm.createContext({document,Image:Img,console,Math,Number,Date,JSON,Uint8Array,Int32Array,Map,Blob,URL,URLSearchParams,setTimeout,location:{protocol:process.env.MJ_PUBLIC==='1'?'https:':'file:',hostname:process.env.MJ_PUBLIC==='1'?'floriannitz08-arch.github.io':'',href:'file:///studio.html',search:process.env.MJ_QUERY||''}});
+const requests=[];
+const serverTest=process.env.MJ_SERVER==='1';
+const context=vm.createContext({crypto:require('node:crypto').webcrypto,fetch:async(url,options)=>{
+ if(!serverTest)throw Error('Network disabled for editor test');
+ if(url.endsWith('/config'))return {ok:true,headers:{get:()=> 'application/json'},json:async()=>({quotes:true,accounts:false})};
+ if(url.endsWith('/quotes')){requests.push({options,body:JSON.parse(options.body)});return {ok:true,json:async()=>({reference:'MJ-TEST1234',emailSent:true})}}
+ throw Error('Unexpected request '+url)
+},document,Image:Img,console,Math,Number,Date,JSON,Uint8Array,Int32Array,Map,Blob,URL,URLSearchParams,setTimeout,location:{protocol:process.env.MJ_PUBLIC==='1'||serverTest?'https:':'file:',hostname:process.env.MJ_PUBLIC==='1'?'floriannitz08-arch.github.io':'',href:serverTest?'https://mj-print.de/studio.html':'file:///studio.html',search:process.env.MJ_QUERY||''}});
 const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studio-i18n.js'),'utf8'));run(source.match(/<script>([\s\S]*?)<\/script>/)[1]);run(fs.readFileSync(path.join(dir,'studio-commerce.js'),'utf8'));
 setTimeout(async()=>{try {
  for(let t=0;t<100 && run('garments.filter(Boolean).length+rearGarments.filter(Boolean).length+sideGarments.filter(Boolean).length')<18;t++)await new Promise(r=>setTimeout(r,100));
  assert.equal(run('state.product'),process.env.MJ_EXPECT_PRODUCT?Number(process.env.MJ_EXPECT_PRODUCT):1);assert.equal(run('garments.filter(Boolean).length'),6);assert.equal(run('rearGarments.filter(Boolean).length'),6);assert.equal(run('sideGarments.filter(Boolean).length'),6);
+ if(serverTest){
+  const logo=createCanvas(1600,800);logo.getContext('2d').fillStyle='#f00';logo.getContext('2d').fillRect(0,0,1600,800);
+  const src=logo.toDataURL('image/png');context.testSrc=src;context.testImage=await run('decode(testSrc)');
+  run("imgCache.set(testSrc,testImage);addObject({type:'image',src:testSrc,name:'Logo.png',aspect:2,pixelWidth:1600,pixelHeight:800});selectView('back');addObject({type:'text',text:'BACK'});selectView('left');addObject({type:'shape',shape:'star'});$('request').onclick()");
+  assert.equal(elements.get('cartCount').textContent,'0');assert.equal(elements.get('checkoutFields').disabled,false);
+  run("$('buyerName').value='Beispiel';$('buyerEmail').value='kunde@example.invalid';$('buyerPhone').value='0123456';$('delivery').value='pickup';$('requestConsent').checked=true");
+  await elements.get('checkoutForm').onsubmit({preventDefault(){}});
+  assert.equal(requests.length,1);const {body,options}=requests[0];
+  assert.equal(options.headers['X-MJ-Quote'],'1');assert.equal(body.customer.name,'Beispiel');assert.equal(body.customer.phone,'0123456');
+  assert.equal(body.items.length,1);assert.equal(body.items[0].objects.front[0].src,src);assert.equal(body.items[0].objects.back[0].text,'BACK');assert.equal(body.items[0].objects.left.length,1);
+  assert.match(body.previews[0],/^data:image\/jpeg;base64,/);context.testPreview=body.previews[0];const pic=await run('decode(testPreview)');assert.equal(pic.width,1200);assert.equal(pic.height,1248);
+  assert.match(elements.get('checkoutStatus').textContent,/MJ-TEST1234/);assert.equal(elements.get('checkoutForm').hidden,true);
+  console.log('PASS: direct enquiry, actual four-view JPEG, full-resolution original, optional phone, customer data and confirmed mail response.');return
+ }
+
  if(process.env.MJ_PUBLIC==='1'){
-  assert.equal(elements.get('previewBanner').hidden,false);assert.equal(elements.get('request').hidden,true);
+  assert.equal(elements.get('previewBanner').hidden,false);assert.equal(elements.get('request').hidden,false);
   assert.equal(run('studioPreviewOnly'),true);assert.equal(run('studioLang'),process.env.MJ_EXPECT_LANG||'de');
   if(process.env.MJ_EXPECT_PRODUCT_NAME)assert.equal(elements.get('productName').textContent,process.env.MJ_EXPECT_PRODUCT_NAME);
-  run("$('cartAdd').onclick()");assert.equal(elements.get('cartCount').textContent,'1');assert.equal(elements.get('cartCheckout').hidden,true);
-  run("$('cartCheckout').onclick()");assert.notEqual(elements.get('checkoutDialog').open,true);
+  run("$('cartAdd').onclick()");assert.equal(elements.get('cartCount').textContent,'1');assert.equal(elements.get('cartCheckout').hidden,false);
+  run("$('cartCheckout').onclick()");assert.equal(elements.get('checkoutDialog').open,true);assert.equal(elements.get('checkoutFields').disabled,true);await elements.get('checkoutForm').onsubmit({preventDefault(){}});assert.equal(elements.get('offlineActions').hidden,true);
   console.log('PASS: public preview product routing, language labels, cart and quote lock.');return
  }
 
