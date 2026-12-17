@@ -27,6 +27,9 @@
 ## Freie Motivplatzierung
 Alle sechs Textilien erlauben freie Platzierung auf der gesamten sichtbaren Vorder-, Rück- und Seitenansicht. Die Vorschau maskiert Motive anhand der Modellfotokontur; dies ist keine physische 3D-Abwicklung oder bestätigte Druckfläche. Der transparente PNG-Export enthält eine vollständige ausgerichtete Ansicht. Projekte mit dem Feld `layout: "free-v1"` verwenden auf 0–1 normierte Koordinaten innerhalb des 504 × 504 px Modellrahmens (Ursprung x=48, y=38 im 600 × 600 px Vorschau-Canvas). Ältere Projekte ohne Layout-Feld werden beim Import aus den bisherigen Druckrechtecken umgerechnet. Tatsächliche Machbarkeit an Nähten, Saum und Kapuze ist vor Produktion zu bestätigen.
 
+## Bildqualität
+Die Vorschau zeichnet Originalbilder bei jeder Skalierung neu mit hochqualitativer Interpolation, auf einer an Bildschirmgröße und Pixeldichte angepassten Zeichenfläche (mindestens 2× CSS-Größe, maximal 2400 px). Beim Zoomen wird das Motiv direkt in der Zielauflösung gerendert, nicht aus einer vergrößerten 600-px-Zwischenbitmap. Die Originaldaten bleiben im Projekt unverändert. PNG-Vorschauen werden mit 1800 × 1800 px und transparente Motivflächen mit 3000 × 3000 px exportiert. Niedrig aufgelöste Quelldateien können bei starker Vergrößerung weiterhin unscharf sein; die Vorschau meldet dies. Die Druckauflösung muss anhand des bestätigten physischen Druckmaßes beurteilt werden.
+
 ## Frontend-Prüfung
 `node tests/editor.test.cjs` testet die Editor-/Warenkorblogik mit Canvas (benötigt `@napi-rs/canvas`). `node tests/browser.test.cjs` ist der zusätzliche echte Chromium-Test für Desktop, Tablet, Smartphone und 320-px-Ansicht (benötigt Playwright+Chromium). Er muss noch in einer Umgebung mit installiertem Chromium ausgeführt werden. Tatsächliche Geräte/Safari und Live-Zahlungsanbieter separat prüfen.
 

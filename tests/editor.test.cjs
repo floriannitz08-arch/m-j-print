@@ -70,6 +70,33 @@ setTimeout(async()=>{try {
  assert.equal(second.objects.front[0].scale,migrated.objects.front[0].scale);
  context.initial=initial;run('restore(initial);preview=false;history=[];future=[]');
  console.log('PASS: free sleeve/hem/side positioning, all 24 views, silhouette clipping and legacy project migration.');
+ // Use the real upload handler with a synthetic high-resolution PNG and a FileReader double.
+ // Repeated resize must never replace/recompress the original or rasterize at 600px first.
+ const sourceLogo=createCanvas(1600,800),sg=sourceLogo.getContext('2d');
+ for(let x=0;x<1600;x+=16){sg.fillStyle=x%32===0?'#ffffff':'#03101a';sg.fillRect(x,0,16,800)}
+ const originalSrc=sourceLogo.toDataURL('image/png');context.FileReader=class{readAsDataURL(file){this.result=file.data;this.onload()}};
+ await elements.get('imageInput').onchange({target:{files:[{type:'image/png',size:sourceLogo.toBuffer('image/png').length,name:'Scharfes Logo.png',data:originalSrc}],value:'logo.png'}});
+ assert.equal(run('active().src'),originalSrc);assert.equal(run('active().pixelWidth'),1600);assert.equal(run('active().pixelHeight'),800);
+ run("active().x=.5;active().y=.55;active().scale=.33;preview=true;");
+ const hd=createCanvas(1800,1800);context.hd=hd;
+ run("draw(hd.getContext('2d'),true)");
+ assert.equal(run('artworkCanvas.width'),1800);assert.equal(run('artworkCanvas.height'),1800);
+ const hdBefore=hd.toBuffer('image/png');
+ for(const scale of [.05,.87,.12,.65,.33]){context.s=scale;run("active().scale=s;bounded(active());draw(hd.getContext('2d'),true)")}
+ assert.deepEqual(hd.toBuffer('image/png'),hdBefore,'resizing back must reproduce the same sharp image pixel-for-pixel');
+ assert.equal(run('active().src'),originalSrc,'original uploaded pixels must remain intact');
+ // Render a high-DPI, zoomed preview directly at the display resolution.
+ context.window={devicePixelRatio:3};
+ run("zoom=1.6;draw()");
+ assert.equal(mainCanvas.width,1800);assert.equal(run('artworkCanvas.width'),1800);
+ assert.equal(elements.get('quality').textContent.includes('zu klein'),false);
+ run("active().pixelWidth=40;active().pixelHeight=20;draw()");
+ assert.match(elements.get('quality').textContent,/Original zu klein/);
+ assert.equal(run('PREVIEW_EXPORT_PIXELS'),1800);assert.equal(run('PRINT_EXPORT_PIXELS'),3000);
+ delete context.window;mainCanvas.width=mainCanvas.height=600;
+ context.initial=initial;run('restore(initial);zoom=1;preview=false;history=[];future=[]');
+ console.log('PASS: full-resolution upload, high-DPI zoom, quality warning, and lossless repeated resize.');
+
  run("addObject({type:'text',text:'M&J PRINT',font:'Georgia',color:'#e4c15e'})");assert.equal(run('current().length'),1);run("updateField('rotation',25)");assert.equal(run('active().rotation'),25);run("$('duplicate').onclick()");assert.equal(run('current().length'),2);run("remove()");assert.equal(run('current().length'),1);run('undo()');assert.equal(run('current().length'),2);run('redo()');assert.equal(run('current().length'),1);run("selectView('back');addObject({type:'shape',shape:'star'})");assert.equal(run('current().length'),1);run("state.qty.M=3;render()");assert.match(elements.get('price').textContent,/53,85/);run("state.color=1;selectView('front')");assert.equal(run('current().length'),1);const encoded=run("JSON.stringify({format:'mj-print-studio-v1',state})");context.encoded=encoded;run("state=sanitizeProject(JSON.parse(encoded));render()");assert.equal(run('state.objects.back.length'),1);assert.throws(()=>run("sanitizeProject({format:'bad'})"));
  run("state.color=0;state.view='front';state.selected=current()[0].id;draw()");assert.ok(mainCanvas.toBuffer('image/png').length>1000);
  run("selectView('back');draw()");assert.ok(mainCanvas.toBuffer('image/png').length>1000);

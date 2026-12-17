@@ -15,6 +15,12 @@ const path=require('node:path');
   assert.equal(await page.locator('#layers .layer').count(),2);await page.locator('#delete').click();await page.locator('#undo').click();assert.equal(await page.locator('#layers .layer').count(),2);await page.locator('#redo').click();
   await page.locator('#viewButtons').getByText('Hinten').click();await page.locator('#assistOpen').click();await page.locator('#assistText').fill('Team Nord');await page.locator('#assistGenerate').click();assert.equal(await page.locator('#assistGallery button').count(),3);await page.locator('#assistGallery button').first().click();await page.waitForFunction(()=>current().length===1);
   await page.locator('#viewButtons').getByText('Linke Seite').click();await page.locator('#imageInput').setInputFiles(path.resolve(__dirname,'../docs/logo-neu.webp'));await page.waitForFunction(()=>current().length===1);
+  // The actual uploaded image must remain the original after changing its size.
+  const before=await page.evaluate(()=>({src:active().src,w:active().pixelWidth,h:active().pixelHeight}));
+  for(const size of ['0.1','0.8','0.2','0.4'])await page.locator('#scale').fill(size);
+  await page.locator('#zoomIn').click();await page.locator('#zoomIn').click();
+  assert.deepEqual(await page.evaluate(()=>({src:active().src,w:active().pixelWidth,h:active().pixelHeight})),before);
+  assert.equal(await page.evaluate(()=>canvas.width>=canvas.getBoundingClientRect().width*2 && artworkCanvas.width===canvas.width),true);
   await page.locator('#qty-M').fill('3');await page.locator('#qty-M').press('Tab');assert.match(await page.locator('#price').innerText(),/53,85/);
   const png=page.waitForEvent('download');await page.locator('#downloadPrint').click();assert.match((await png).suggestedFilename(),/motiv.png/);
   await page.locator('#cartAdd').click();assert.equal(await page.locator('#cartCount').innerText(),'1');assert.match(await page.locator('#cartSubtotal').innerText(),/53,85/);await page.locator('#cartCheckout').click();
