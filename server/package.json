@@ -1,0 +1,9 @@
+{
+  "name": "mj-print-server",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {"start": "node shop.mjs", "test": "node --test shop.test.mjs accounts.test.mjs"},
+  "dependencies": {"nodemailer": "^10.6.7"}
+}

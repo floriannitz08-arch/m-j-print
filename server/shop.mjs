@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID,randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
+import {createAccounts} from './accounts.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const names=['Tanktop','T-Shirt','Longsleeve','Pullover','Hoodie','Poloshirt'];
@@ -75,7 +76,7 @@ function checkoutUrl(value,provider){
  const u=new URL(value);const ok=provider==='stripe'?u.hostname==='checkout.stripe.com':(['www.paypal.com','www.sandbox.paypal.com'].includes(u.hostname));
  assert(u.protocol==='https:'&&ok,'Zahlungsdienst meldet eine ungültige Checkout-Adresse.',502);return u.href
 }
-export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Date.now}={}){
+export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Date.now,sendAccountMail}={}){
  const docs=path.resolve(env.DOCS_DIR||path.join(root,'..','docs')), data=path.resolve(env.DATA_DIR||path.join(root,'data'));
  assert(!data.startsWith(docs+path.sep)&&data!==docs,'DATA_DIR darf nicht öffentlich sein.',500);
  const origin=String(env.PUBLIC_ORIGIN||'http://localhost:8080').replace(/\/$/,'');
@@ -89,7 +90,9 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
  const providers={stripe:stripeEnabled,paypal:paypalEnabled};
  const paypalBase=live?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';
  const locks=new Map(),rate=new Map();
- const dataReady=fs.mkdir(data,{recursive:true,mode:0o700});
+ const baseReady=fs.mkdir(data,{recursive:true,mode:0o700});
+ const accounts=createAccounts({env,origin,data,baseReady,clock,sendMail:sendAccountMail,loadQuote:load});
+ const dataReady=Promise.all([baseReady,accounts.ready]);
  function throttle(req,category,max,windowMs){const now=clock(),ip=req.socket.remoteAddress||'unknown';for(const [k,v] of rate)if(now-v.start>v.window)rate.delete(k);const key=category+':'+ip,entry=rate.get(key)||{start:now,count:0,window:windowMs};assert(entry.count<max,'Zu viele Anfragen. Bitte später erneut versuchen.',429);entry.count++;rate.set(key,entry)}
  const orderPath=id=>{assert(idOk(id),'Anfrage nicht gefunden.',404);return path.join(data,id+'.json')};
  async function load(id){await dataReady;try{return JSON.parse(await fs.readFile(orderPath(id),'utf8'))}catch(err){if(err.code==='ENOENT')throw Object.assign(new Error('Anfrage nicht gefunden.'),{status:404});throw err}}
@@ -171,16 +174,18 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
  const app=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,origin),route=url.pathname;
+   if(route.startsWith('/api/account/'))return await accounts.handle(req,res,route);
    if(!route.startsWith('/api/studio/'))return await staticFile(req,res,url);
    if(route==='/api/studio/stripe-webhook'&&req.method==='POST')return await stripeEvent(req,res);
    if(req.method!=='GET'&&req.method!=='HEAD'){
     assert(!req.headers.origin||eq(req.headers.origin,origin),'Unzulässige Herkunft.',403)
    }
-   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes,providers,paymentMode:live?'live':'sandbox'});
+   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes,providers,accounts:accounts.enabled,paymentMode:live?'live':'sandbox'});
    if(route==='/api/studio/quotes'&&req.method==='POST'){
     assert(quotes,'Online-Anfragen noch nicht freigeschaltet.',503);throttle(req,'quote',8,3600000);
     const request=validateQuote(await bodyJSON(req));const id=randomUUID(),reference='MJ-'+id.slice(0,8).toUpperCase();
-    await save({id,reference,createdAt:new Date(clock()).toISOString(),state:'requested',request,offer:null,payment:null,paid:null});return json(res,201,{reference})
+    await save({id,reference,createdAt:new Date(clock()).toISOString(),state:'requested',request,offer:null,payment:null,paid:null});
+    try{accounts.linkQuote(req,id,request.customer.email)}catch{console.error('Could not link saved quote to customer account.')}return json(res,201,{reference})
    }
    if(route==='/api/studio/admin/list'&&req.method==='GET'){
     admin(req);await dataReady;const files=(await fs.readdir(data)).filter(n=>/^[\da-f-]{36}\.json$/.test(n)).slice(-500);const records=await Promise.all(files.map(n=>load(n.slice(0,-5))));return json(res,200,{quotes:records.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(r=>adminRecord(r))})
@@ -206,7 +211,7 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
    return json(res,404,{error:'Nicht gefunden.'})
   }catch(err){if(res.headersSent){res.end();return}const status=err.status||500;json(res,status,{error:status===500?'Interner Fehler. Bitte M&J Print kontaktieren.':err.message});if(status>=500)console.error('Shop error',status,err.message)}
  });
- app.requestTimeout=60000;return {app,providers,quotes,dataReady}
+ app.requestTimeout=60000;app.on('close',()=>accounts.close());return {app,providers,quotes,dataReady,accounts}
 }
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
  const {app,dataReady}=createShop();await dataReady;const port=Number(process.env.PORT||8080),host=process.env.HOST||'127.0.0.1';app.listen(port,host,()=>console.log('M&J Print server listening on '+host+':'+port))

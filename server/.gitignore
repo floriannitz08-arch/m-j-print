@@ -3,3 +3,9 @@
 !.env.example
 data/
 *.tmp
+
+node_modules/
+accounts-test-*/
+data-test-*/
+*.sqlite
+*.sqlite-*

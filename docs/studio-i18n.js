@@ -9,6 +9,7 @@ const studioPreviewOnly=(location.hostname||'').endsWith('github.io');
 const productKeys=['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'];
 const initialProduct=productKeys.includes(studioParams.get('produkt'))?productKeys.indexOf(studioParams.get('produkt')):1;
 const translations={
+'Mein Konto':['My account','Min konto'],'Gespeicherte Lieferadresse':['Saved delivery address','Gemt leveringsadresse'],'Adresse wählen':['Choose an address','Vælg adresse'],'Für die Anfrage wird nur Land und Postleitzahl übernommen.':['Only country and postcode will be used in the enquiry.','Kun land og postnummer bruges i forespørgslen.'],
 'Pixel · Original bleibt unverändert.':['pixels · The original stays unchanged.','pixel · Originalen forbliver uændret.'],
 'Für diese Vergrößerung ist das Original zu klein. Verwende ein höher aufgelöstes Bild.':['The original is too small for this enlargement. Use a higher-resolution image.','Originalen er for lille til denne forstørrelse. Brug et billede med højere opløsning.'],
 'Textilansicht':['Garment view','Tekstilvisning'],
@@ -56,3 +57,4 @@ function translateInitialUI(){
  document.querySelectorAll('a.brand,a.text-link').forEach(a=>a.href=studioHome);
 }
 translateInitialUI();
+const studioAccountLink=document.getElementById("studioAccountLink");if(studioAccountLink)studioAccountLink.href="konto.html?lang="+studioLang;
