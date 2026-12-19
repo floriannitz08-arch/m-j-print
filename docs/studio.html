@@ -6,7 +6,7 @@
 <title>M&J Print | Designstudio</title><link rel="icon" type="image/webp" href="logo-neu.webp">
 <style>
 :root{color-scheme:dark;--bg:#101010;--panel:#191919;--line:#35342f;--gold:#d9b65d;--gold-light:#f5dc9a;--muted:#a9a8a2;--ink:#f6f5f2;--radius:14px}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button,a,input,select,textarea{touch-action:manipulation}button{cursor:pointer;color:inherit;background:#262624;border:1px solid #44433d;border-radius:8px;padding:10px 13px}button:hover:not(:disabled){border-color:var(--gold);background:#33312a}button:disabled{opacity:.42;cursor:not-allowed}button[aria-pressed=true],button.active{border-color:var(--gold);color:var(--gold-light);background:#30291a}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:2px solid #ffdc7d;outline-offset:3px}input,select,textarea{min-width:0;width:100%;border:1px solid #4b4942;border-radius:7px;padding:9px;color:var(--ink);background:#22221f}input[type=range]{accent-color:var(--gold);padding:0}input[type=color]{height:38px;padding:3px}a{color:inherit}.skip{position:absolute;left:12px;top:-100px;z-index:10;background:#ffe5a0;color:#17140b;padding:12px}.skip:focus{top:12px}.site-header{display:flex;align-items:center;justify-content:space-between;padding:12px clamp(16px,3vw,42px);border-bottom:1px solid var(--line);gap:14px;background:#141413}.brand{display:flex;align-items:center;gap:14px;text-decoration:none}.brand img{width:53px;height:53px;object-fit:contain;border-radius:8px}.brand strong{display:block;color:var(--gold-light);letter-spacing:.08em;font-size:16px}.brand span{color:var(--muted);font-size:12px}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.text-link,.account-link{color:#d7d2c4;text-decoration:none;font-size:13px}.primary{background:var(--gold);border-color:var(--gold);color:#17140c;font-weight:750}.primary:hover:not(:disabled){background:var(--gold-light);color:#17140c}.layout{max-width:1600px;margin:auto;padding:20px clamp(12px,2vw,28px);display:grid;grid-template-columns:255px minmax(0,1fr) 310px;gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.panel-body{padding:18px}.panel h2,.panel h3{margin:0 0 12px}.panel h2{font-size:18px}.panel h3{font-size:14px}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:750;margin:0 0 6px}.muted{color:var(--muted);font-size:12px}.product-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.product{display:flex;flex-direction:column;padding:6px;align-items:center;text-align:center;gap:5px;font-size:12px;line-height:1.25;min-width:0}.product-pic{display:block;width:100%;aspect-ratio:1;background-image:url('textilien-neutral.webp');background-size:300% 200%;background-repeat:no-repeat;border-radius:5px}.product small{font-size:11px;color:#c7c3b9}.divider{height:1px;background:var(--line);margin:18px 0}.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatch{width:30px;height:30px;padding:0;background:var(--c);border:2px solid #555;box-shadow:inset 0 0 0 2px #191919;border-radius:50%}.swatch:hover:not(:disabled),.swatch[aria-pressed=true]{background:var(--c);border:2px solid var(--gold-light);box-shadow:0 0 0 2px #d9b65d45}.color-name{margin:8px 0 12px;color:#d4d1c8;font-size:13px}.workspace{min-width:0}.workspace-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:16px 18px}.workspace-head h1{font-size:clamp(20px,2vw,27px);line-height:1.15;margin:0}.history{display:flex;gap:5px}.history button{padding:8px 10px;font-size:13px}.tools{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 14px}.tools button{font-weight:650;font-size:13px;flex:1;white-space:nowrap}.stage{position:relative;background:radial-gradient(ellipse at center,#fbfaf6,#e2e0d9);display:flex;justify-content:center;align-items:center;overflow:hidden;min-height:320px;isolation:isolate;color:#333}.canvas-wrap{width:min(100%,620px);aspect-ratio:1;position:relative;display:grid;place-items:center;overflow:auto}.canvas-wrap canvas{display:block;width:100%;height:auto;max-height:650px;aspect-ratio:1;image-rendering:auto;touch-action:none;outline-offset:-3px!important}.stage-note{position:absolute;top:12px;left:12px;font-size:11px;background:#fff9;border:1px solid #c8c4ba;border-radius:6px;padding:6px 9px;pointer-events:none}.zoom{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:6px;background:#fffdf6e8;border:1px solid #d2cec0;border-radius:9px;padding:4px;color:#333}.zoom button{font-weight:bold;background:#fff;color:#222;border-color:#c3bfb3;padding:3px 11px}.zoom span{min-width:38px;text-align:center;font-size:12px}.stage-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}.views{display:flex;flex-wrap:wrap;gap:6px}.views button{font-size:12px;padding:7px 10px}.layerlist{display:flex;flex-direction:column;gap:5px;max-height:135px;overflow:auto}.layer{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;font-size:12px;text-align:left}.layer span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.layer span:last-child{color:#b4ad9c}.form-label{display:block;color:#d6d3c9;font-size:12px;font-weight:650;margin-bottom:6px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{min-width:0}.field.full{grid-column:1/-1}.field output{float:right;color:var(--gold-light)}.actions{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}.actions button{flex:1;white-space:nowrap;font-size:11px;padding:7px}.size-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.size-grid label{text-align:center;font-size:11px;color:#d4d1c8}.size-grid input{text-align:center;padding:7px 4px;margin-top:3px;appearance:textfield}.size-grid input::-webkit-inner-spin-button{appearance:none}.price-line{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:14px 0 4px}.price-line strong{font-size:23px;color:var(--gold-light);font-variant-numeric:tabular-nums}.wide{width:100%;margin-top:8px}.help{font-size:11px;color:#b9b6aa;line-height:1.45;margin:8px 0}.status{max-width:1600px;margin:0 auto;padding:0 clamp(12px,2vw,28px) 18px;min-height:32px;color:#e3c67d;font-size:13px}.footer{border-top:1px solid var(--line);padding:16px;text-align:center;color:#aaa;font-size:12px}.footer a{margin:0 8px}.empty{border:1px dashed #514e44;border-radius:8px;padding:13px;color:#bdb9ac;font-size:13px}.warning{color:#ffdc91}.hidden,[hidden]{display:none!important}.palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.palette button{min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px}.palette button span{font-size:23px;color:var(--gold-light)}dialog{width:min(420px,calc(100% - 24px));border:1px solid #796a45;background:#20201c;color:var(--ink);border-radius:14px;padding:20px}dialog::backdrop{background:#0009}dialog h2{margin-top:0}dialog button{margin-top:8px}.dialog-actions{display:flex;gap:8px;flex-wrap:wrap}.file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button,a,input,select,textarea{touch-action:manipulation}button{cursor:pointer;color:inherit;background:#262624;border:1px solid #44433d;border-radius:8px;padding:10px 13px}button:hover:not(:disabled){border-color:var(--gold);background:#33312a}button:disabled{opacity:.42;cursor:not-allowed}button[aria-pressed=true],button.active{border-color:var(--gold);color:var(--gold-light);background:#30291a}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:2px solid #ffdc7d;outline-offset:3px}input,select,textarea{min-width:0;width:100%;border:1px solid #4b4942;border-radius:7px;padding:9px;color:var(--ink);background:#22221f}input[type=range]{accent-color:var(--gold);padding:0}input[type=color]{height:38px;padding:3px}a{color:inherit}.skip{position:absolute;left:12px;top:-100px;z-index:10;background:#ffe5a0;color:#17140b;padding:12px}.skip:focus{top:12px}.site-header{display:flex;align-items:center;justify-content:space-between;padding:12px clamp(16px,3vw,42px);border-bottom:1px solid var(--line);gap:14px;background:#141413}.brand{display:flex;align-items:center;gap:14px;text-decoration:none}.brand img{width:53px;height:53px;object-fit:contain;border-radius:8px}.brand strong{display:block;color:var(--gold-light);letter-spacing:.08em;font-size:16px}.brand span{color:var(--muted);font-size:12px}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.text-link,.account-link{color:#d7d2c4;text-decoration:none;font-size:13px}.primary{background:var(--gold);border-color:var(--gold);color:#17140c;font-weight:750}.primary:hover:not(:disabled){background:var(--gold-light);color:#17140c}.layout{max-width:1600px;margin:auto;padding:20px clamp(12px,2vw,28px);display:grid;grid-template-columns:255px minmax(0,1fr) 310px;gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.panel-body{padding:18px}.panel h2,.panel h3{margin:0 0 12px}.panel h2{font-size:18px}.panel h3{font-size:14px}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:750;margin:0 0 6px}.muted{color:var(--muted);font-size:12px}.product-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.product{display:flex;flex-direction:column;padding:6px;align-items:center;text-align:center;gap:5px;font-size:12px;line-height:1.25;min-width:0}.product-pic{display:block;width:100%;aspect-ratio:1;background-image:url('textilien-neutral.webp');background-size:300% 200%;background-repeat:no-repeat;border-radius:5px}.product small{font-size:11px;color:#c7c3b9}.divider{height:1px;background:var(--line);margin:18px 0}.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatch{width:30px;height:30px;padding:0;background:var(--c);border:2px solid #555;box-shadow:inset 0 0 0 2px #191919;border-radius:50%}.swatch:hover:not(:disabled),.swatch[aria-pressed=true]{background:var(--c);border:2px solid var(--gold-light);box-shadow:0 0 0 2px #d9b65d45}.color-name{margin:8px 0 12px;color:#d4d1c8;font-size:13px}.workspace{min-width:0}.workspace-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:16px 18px}.workspace-head h1{font-size:clamp(20px,2vw,27px);line-height:1.15;margin:0}.history{display:flex;gap:5px}.history button{padding:8px 10px;font-size:13px}.tools{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 14px}.tools button{font-weight:650;font-size:13px;flex:1;white-space:nowrap}.stage{position:relative;background:radial-gradient(ellipse at 42% 33%,#fffdfa 0%,#f2f0eb 48%,#e0ddd6 100%);display:flex;justify-content:center;align-items:center;overflow:hidden;min-height:320px;isolation:isolate;color:#333}.canvas-wrap{width:min(100%,620px);aspect-ratio:1;position:relative;display:grid;place-items:center;overflow:auto}.canvas-wrap canvas{display:block;width:100%;height:auto;max-height:650px;aspect-ratio:1;image-rendering:auto;touch-action:none;outline-offset:-3px!important}.stage-note{position:absolute;top:12px;left:12px;font-size:11px;background:#fff9;border:1px solid #c8c4ba;border-radius:6px;padding:6px 9px;pointer-events:none}.zoom{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:6px;background:#fffdf6e8;border:1px solid #d2cec0;border-radius:9px;padding:4px;color:#333}.zoom button{font-weight:bold;background:#fff;color:#222;border-color:#c3bfb3;padding:3px 11px}.zoom span{min-width:38px;text-align:center;font-size:12px}.stage-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}.views{display:flex;flex-wrap:wrap;gap:6px}.views button{font-size:12px;padding:7px 10px}.layerlist{display:flex;flex-direction:column;gap:5px;max-height:135px;overflow:auto}.layer{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;font-size:12px;text-align:left}.layer span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.layer span:last-child{color:#b4ad9c}.form-label{display:block;color:#d6d3c9;font-size:12px;font-weight:650;margin-bottom:6px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{min-width:0}.field.full{grid-column:1/-1}.field output{float:right;color:var(--gold-light)}.actions{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}.actions button{flex:1;white-space:nowrap;font-size:11px;padding:7px}.size-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.size-grid label{text-align:center;font-size:11px;color:#d4d1c8}.size-grid input{text-align:center;padding:7px 4px;margin-top:3px;appearance:textfield}.size-grid input::-webkit-inner-spin-button{appearance:none}.price-line{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:14px 0 4px}.price-line strong{font-size:23px;color:var(--gold-light);font-variant-numeric:tabular-nums}.wide{width:100%;margin-top:8px}.help{font-size:11px;color:#b9b6aa;line-height:1.45;margin:8px 0}.status{max-width:1600px;margin:0 auto;padding:0 clamp(12px,2vw,28px) 18px;min-height:32px;color:#e3c67d;font-size:13px}.footer{border-top:1px solid var(--line);padding:16px;text-align:center;color:#aaa;font-size:12px}.footer a{margin:0 8px}.empty{border:1px dashed #514e44;border-radius:8px;padding:13px;color:#bdb9ac;font-size:13px}.warning{color:#ffdc91}.hidden,[hidden]{display:none!important}.palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.palette button{min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px}.palette button span{font-size:23px;color:var(--gold-light)}dialog{width:min(420px,calc(100% - 24px));border:1px solid #796a45;background:#20201c;color:var(--ink);border-radius:14px;padding:20px}dialog::backdrop{background:#0009}dialog h2{margin-top:0}dialog button{margin-top:8px}.dialog-actions{display:flex;gap:8px;flex-wrap:wrap}.file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 @media(max-width:1100px){.layout{grid-template-columns:210px minmax(0,1fr) 260px;gap:10px}.panel-body{padding:13px}.tools{padding:0 12px 12px}.workspace-head{padding:12px}.history button{font-size:0}.history button b{font-size:17px}.stage{min-height:280px}.size-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.workspace{grid-column:1/-1;grid-row:1}.canvas-wrap{width:min(100%,480px)}.stage{min-height:250px}.history button{font-size:12px}.product-grid{grid-template-columns:repeat(3,1fr)}.header-actions .text-link{display:none}}
 @media(max-width:540px){.layout{display:flex;flex-direction:column;padding:10px;gap:10px}.layout>.panel{width:100%}.workspace{order:-1}.site-header{padding:10px;gap:6px}.brand img{width:40px;height:40px}.brand{gap:7px}.brand strong{font-size:12px}.brand span{font-size:10px}.header-actions button{font-size:11px;padding:7px}.header-actions{gap:4px}.workspace-head h1{font-size:19px}.history button{font-size:0}.tools button{font-size:11px;padding:8px}.stage-note{font-size:10px;top:7px;left:7px}.stage-bottom{padding:10px}.product-grid{grid-template-columns:repeat(3,1fr)}.size-grid{grid-template-columns:repeat(4,1fr)}}
@@ -95,7 +95,7 @@ const pct=v=>(Math.round(v*1000)/10).toLocaleString(studioLocale)+' %';
 let state={layout:FREE_LAYOUT,product:initialProduct,color:0,view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{M:1}};
 const MAX_ZOOM=5,MIN_ZOOM=.8;
 let zoom=1,viewCenter={x:300,y:300},autoZoom=true,preview=false,history=[],future=[],drag=null,mode='shape',serial=0;
-const imgCache=new Map(),garments=[],tintCache=new Map();
+const imgCache=new Map(),garments=[],tintCache=new Map(),surfaceCache=new Map();
 const currency=n=>n.toLocaleString(studioLocale,{style:'currency',currency:'EUR'}), uid=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
 const current=()=>state.objects[state.view],active=()=>current().find(o=>o.id===state.selected),snapshot=()=>JSON.stringify(state);
 function notify(message){$('status').textContent=tr(message)}
@@ -141,7 +141,7 @@ function loadAtlas(src,target,threshold){
   }
   g.putImageData(a,0,0);target[i]=c;
  }
- tintCache.clear();draw();
+ tintCache.clear();surfaceCache.clear();draw();
  };
  atlas.onerror=()=>notify('Eine Produktansicht konnte nicht geladen werden.');atlas.src=src;
 }
@@ -149,16 +149,64 @@ const rearGarments=[],sideGarments=[];
 loadAtlas('textilien-neutral.webp',garments,53);
 loadAtlas('textilien-ruecken.webp',rearGarments,175);
 loadAtlas('textilien-seite.webp',sideGarments,175);
-function tinted(product,color,view){
- const key=product+':'+color+':'+view;if(tintCache.has(key))return tintCache.get(key);
+// Keep the photographic silhouettes and existing print coordinates. Derive a reusable
+// fabric-lighting map from the real folds and seams rather than drawing a new garment.
+function fabricSurface(product,view){
+ const key=product+':'+view;if(surfaceCache.has(key))return surfaceCache.get(key);
  const base=(view==='back'?rearGarments:view==='left'||view==='right'?sideGarments:garments)[product];if(!base)return null;
  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d',{willReadFrequently:true});
  if(view==='right'){g.translate(512,0);g.scale(-1,1)}g.drawImage(base,0,0);g.setTransform(1,0,0,1,0,0);
- const a=g.getImageData(0,0,512,512),d=a.data,hex=colors[color][1],rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
- for(let j=0;j<d.length;j+=4){const lum=(d[j]+d[j+1]+d[j+2])/3,shade=clamp(.65+lum/74,.62,1.22);
-  for(let k=0;k<3;k++)d[j+k]=color===0?Math.min(255,d[j+k]*1.18+6):Math.round(clamp(rgb[k]*shade,0,255));
- }g.putImageData(a,0,0);
- if(tintCache.size>45)tintCache.clear();tintCache.set(key,c);return c;
+ const data=g.getImageData(0,0,512,512).data,hist=new Uint32Array(256);let count=0,x0=511,y0=511,x1=0,y1=0;
+ const luminance=j=>Math.round((data[j]+data[j+1]+data[j+2])/3);
+ for(let k=0;k<512*512;k++)if(data[k*4+3]>245){const x=k%512,y=k>>9;x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);hist[luminance(k*4)]++;count++}
+ const quantile=q=>{let total=0;for(let i=0;i<256;i++){total+=hist[i];if(total>=count*q)return i}return 255};
+ const low=quantile(.06),mid=quantile(.5),high=quantile(.94),shadowRange=Math.max(10,mid-low),lightRange=Math.max(10,high-mid);
+ // Smooth the low-resolution source's compression artefacts without washing out seams.
+ // The alpha-weighted separable filter avoids bleeding the photo backdrop into edges.
+ const rowLight=new Float32Array(512*512),rowWeight=new Float32Array(512*512),radius=3;
+ for(let y=0;y<512;y++){
+  let light=0,weight=0;const adjust=(x,sign)=>{if(x<0||x>=512)return;const j=(y*512+x)*4,w=data[j+3]*sign;light+=luminance(j)*w;weight+=w};
+  for(let x=0;x<radius;x++)adjust(x,1);
+  for(let x=0;x<512;x++){adjust(x+radius,1);adjust(x-radius-1,-1);const k=y*512+x;rowLight[k]=light;rowWeight[k]=weight}
+ }
+ const softened=new Float32Array(512*512);
+ for(let x=0;x<512;x++){
+  let light=0,weight=0;const adjust=(y,sign)=>{if(y<0||y>=512)return;const k=y*512+x;light+=rowLight[k]*sign;weight+=rowWeight[k]*sign};
+  for(let y=0;y<radius;y++)adjust(y,1);
+  for(let y=0;y<512;y++){adjust(y+radius,1);adjust(y-radius-1,-1);const k=y*512+x;softened[k]=weight>0?light/weight:luminance(k*4)}
+ }
+ const levels=new Float32Array(512*512),lighting=g.createImageData(512,512);
+ for(let k=0;k<levels.length;k++){
+  const j=k*4;if(!data[j+3])continue;
+  const lum=.46*luminance(j)+.54*softened[k],x=(k%512-x0)/Math.max(1,x1-x0),y=((k>>9)-y0)/Math.max(1,y1-y0);
+  // Contrast follows the photo; a gentle upper-left studio light adds volume.
+  const depth=clamp((lum-mid)/(lum<mid?shadowRange:lightRange)+.36*(.5-x)+.24*(.5-y),-1.25,1.25);
+  levels[k]=depth;
+  const ink=depth<0?0:255;lighting.data[j]=lighting.data[j+1]=lighting.data[j+2]=ink;
+  lighting.data[j+3]=Math.round(data[j+3]*Math.abs(depth)*(depth<0?.16:.055));
+ }
+ g.putImageData(lighting,0,0);const result={lighting:c,data,levels,bounds:{x0,y0,x1,y1}};
+ // A bounded cache keeps repeated interactions fast without retaining every material on mobile.
+ if(surfaceCache.size>=6)surfaceCache.delete(surfaceCache.keys().next().value);surfaceCache.set(key,result);return result;
+}
+function tinted(product,color,view,surface=fabricSurface(product,view)){
+ const key=product+':'+color+':'+view;if(tintCache.has(key))return tintCache.get(key);if(!surface)return null;
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),a=g.createImageData(512,512),d=a.data;
+ const hex=colors[color][1],rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ for(let k=0;k<surface.levels.length;k++){
+  const j=k*4,alpha=surface.data[j+3];if(!alpha)continue;
+  const depth=surface.levels[k],highlight=Math.max(0,depth),shade=color===0?1+.56*depth:color===1?.95+.24*Math.min(0,depth)+.06*highlight:.95+.24*depth;
+  for(let n=0;n<3;n++)d[j+n]=Math.round(clamp(rgb[n]*shade+(color===0?8:color===1?0:4)*highlight,0,255));
+  d[j+3]=alpha;
+ }
+ g.putImageData(a,0,0);
+ if(tintCache.size>=18)tintCache.delete(tintCache.keys().next().value);tintCache.set(key,c);return c;
+}
+function drawGroundShadow(out,a,surface){
+ const {x0,y1,x1}=surface.bounds,rx=Math.max(26,(x1-x0)/512*a.w*.45),ry=15;
+ out.save();out.translate(a.x+(x0+x1)/1024*a.w,a.y+(y1+7)/512*a.h);out.scale(rx,ry);
+ const shadow=out.createRadialGradient(0,0,0,0,0,1);shadow.addColorStop(0,'rgba(49,43,33,.22)');shadow.addColorStop(.45,'rgba(49,43,33,.10)');shadow.addColorStop(1,'rgba(49,43,33,0)');
+ out.fillStyle=shadow;out.fillRect(-1,-1,2,2);out.restore();
 }
 function drawShape(g,kind,w,h){
  g.beginPath();const x=w/2,y=h/2;
@@ -239,14 +287,17 @@ function syncPreviewResolution(){
 // Draw the artwork and garment mask in the SAME physical pixel coordinates as the output.
 // Never magnify a 600px intermediate bitmap: zoom and device resolution apply before rasterization.
 const artworkCanvas=document.createElement('canvas');
-function drawMotifs(out,garment){
+function drawMotifs(out,garment,lighting=null){
  if(!garment||!current().length)return;
  const a=area(),w=out.canvas.width,h=out.canvas.height,m=out.getTransform();
  if(artworkCanvas.width!==w||artworkCanvas.height!==h){artworkCanvas.width=w;artworkCanvas.height=h;}
  const g=artworkCanvas.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
  g.setTransform(m.a,m.b,m.c,m.d,m.e,m.f);smoothImages(g);
  current().forEach(o=>drawObject(g,o,a));
- g.globalCompositeOperation='destination-in';g.drawImage(garment,a.x,a.y,a.w,a.h);g.restore();
+ g.globalCompositeOperation='destination-in';g.drawImage(garment,a.x,a.y,a.w,a.h);
+ // The texture is a preview-only overlay. Alpha, motif geometry and source pixels stay intact.
+ if(lighting){g.globalCompositeOperation='source-atop';g.drawImage(lighting,a.x,a.y,a.w,a.h)}
+ g.restore();
  // 1:1 composite avoids a second resize/filter pass on the uploaded image.
  out.save();out.setTransform(1,0,0,1,0,0);out.drawImage(artworkCanvas,0,0);out.restore();
 }
@@ -256,10 +307,10 @@ function draw(out=ctx,exportPreview=false){
  out.scale(out.canvas.width/LOGICAL_SIZE,out.canvas.height/LOGICAL_SIZE);smoothImages(out);
  if(exportPreview){out.fillStyle='#eeeae1';out.fillRect(0,0,600,600)}
  if(!exportPreview){out.translate(300,300);out.scale(zoom,zoom);out.translate(-viewCenter.x,-viewCenter.y)}
- const garment=tinted(state.product,state.color,state.view);
- if(garment){out.save();out.shadowColor='#0003';out.shadowBlur=15*pixelScale;out.shadowOffsetY=9*pixelScale;out.drawImage(garment,48,38,504,504);out.restore()}
+ const surface=fabricSurface(state.product,state.view),garment=tinted(state.product,state.color,state.view,surface);
+ if(garment){drawGroundShadow(out,a,surface);out.save();out.shadowColor='#29271f26';out.shadowBlur=19*pixelScale;out.shadowOffsetY=8*pixelScale;out.shadowOffsetX=4*pixelScale;out.drawImage(garment,a.x,a.y,a.w,a.h);out.restore()}
  else{out.fillStyle='#777';out.font='15px Arial';out.textAlign='center';out.fillText(tr('Produktansicht wird geladen …'),300,300)}
- drawMotifs(out,garment);
+ drawMotifs(out,garment,surface?.lighting);
  if(!preview&&!exportPreview){const o=active();if(o){
   const {w,h}=dims(out,o,a),unit=handleUnit();out.save();out.translate(a.x+o.x*a.w,a.y+o.y*a.h);out.rotate(o.rotation*Math.PI/180);
   const b=selectionBox(o,w,h,unit);out.strokeStyle='#b18627';out.fillStyle='#fff5cd';out.lineWidth=1.6*unit;out.strokeRect(-b.x,-b.y,b.x*2,b.y*2);

@@ -50,6 +50,27 @@ setTimeout(async()=>{try {
   console.log('PASS: public preview product routing, language labels, cart and quote lock.');return
  }
 
+ // The depth treatment is independent of the textile colour and preserves the exact mask.
+ for(const v of ['front','back','left','right'])for(let p=0;p<6;p++){
+  context.p=p;context.v=v;const surface=run('fabricSurface(p,v)');
+  const lights=surface.lighting.getContext('2d').getImageData(0,0,512,512).data;
+  let shade=0,highlight=0;for(let j=0;j<lights.length;j+=4)if(lights[j+3]>3){if(lights[j]===0)shade++;else highlight++;}
+  assert.ok(shade>100&&highlight>100,'each photographed garment has distinct light and shade');
+  for(const c of [0,1,7,9,5]){
+   context.c=c;const rgba=run('tinted(p,c,v)').getContext('2d').getImageData(0,0,512,512).data;
+   for(let j=3;j<rgba.length;j+=4)assert.equal(rgba[j],surface.data[j],'fabric depth preserves the original garment alpha');
+  }
+ }
+ assert.ok(run('surfaceCache.size')<=6);assert.ok(run('tintCache.size')<=18);
+ // Surface shading affects the mock-up, not the underlying transparent print export.
+ run("autoZoom=false;resetView();addObject({type:'shape',shape:'circle',color:'#ffffff',scale:.6});active().scale=.9;preview=true");
+ const clean=createCanvas(600,600),lit=createCanvas(600,600);context.clean=clean;context.lit=lit;
+ run("drawMotifs(clean.getContext('2d'),tinted(state.product,state.color,state.view));drawMotifs(lit.getContext('2d'),tinted(state.product,state.color,state.view),fabricSurface(state.product,state.view).lighting)");
+ const plain=clean.getContext('2d').getImageData(0,0,600,600).data,shaded=lit.getContext('2d').getImageData(0,0,600,600).data;let changed=0;
+ for(let j=0;j<plain.length;j+=4){assert.equal(plain[j+3],shaded[j+3]);if(plain[j+3]===255){assert.equal(plain[j],255);if(shaded[j]<250)changed++}}
+ assert.ok(changed>100,'preview artwork follows photographed folds');
+ run("state.objects.front=[];state.selected=null;history=[];future=[];preview=false;render()");
+ console.log('PASS: depth lighting for all 24 garment views and 5 standard colours, bounded cache, unchanged silhouette, and unshaded print files.');
  // Existing geometry tests run in the full overview; dedicated zoom tests follow.
  run('autoZoom=false;resetView()');
 
