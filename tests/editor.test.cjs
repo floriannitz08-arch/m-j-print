@@ -21,6 +21,7 @@ const context=vm.createContext({crypto:require('node:crypto').webcrypto,fetch:as
 const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studio-i18n.js'),'utf8'));run(source.match(/<script>([\s\S]*?)<\/script>/)[1]);run(fs.readFileSync(path.join(dir,'studio-commerce.js'),'utf8'));
 setTimeout(async()=>{try {
  for(let t=0;t<100 && run('garments.filter(Boolean).length+rearGarments.filter(Boolean).length+sideGarments.filter(Boolean).length')<18;t++)await new Promise(r=>setTimeout(r,100));
+ assert.equal(elements.get('swatches').children.length,5);assert.deepEqual(Array.from(run('STANDARD_COLORS')),[0,1,7,9,5]);
  assert.equal(run('state.product'),process.env.MJ_EXPECT_PRODUCT?Number(process.env.MJ_EXPECT_PRODUCT):1);assert.equal(run('garments.filter(Boolean).length'),6);assert.equal(run('rearGarments.filter(Boolean).length'),6);assert.equal(run('sideGarments.filter(Boolean).length'),6);
  if(serverTest){
   const logo=createCanvas(1600,800);logo.getContext('2d').fillStyle='#f00';logo.getContext('2d').fillRect(0,0,1600,800);
@@ -34,6 +35,9 @@ setTimeout(async()=>{try {
   assert.equal(body.items.length,1);assert.equal(body.items[0].objects.front[0].src,src);assert.equal(body.items[0].objects.front[0].scale,.48);assert.equal(body.items[0].objects.front[0].heightScale,.29);assert.equal(body.items[0].objects.front[0].imageShape,'triangle');assert.equal(body.items[0].objects.front[0].cropX,.8);assert.equal(body.items[0].objects.front[0].cropZoom,2);assert.equal(body.items[0].objects.back[0].text,'BACK');assert.equal(body.items[0].objects.left.length,1);
   assert.match(body.previews[0],/^data:image\/jpeg;base64,/);context.testPreview=body.previews[0];const pic=await run('decode(testPreview)');assert.equal(pic.width,1200);assert.equal(pic.height,1248);
   assert.match(elements.get('checkoutStatus').textContent,/MJ-TEST1234/);assert.equal(elements.get('checkoutForm').hidden,true);
+  run("$('checkoutClose').onclick();state.color=2;state.specialColor='Flieder';state.qty={M:6,L:4};render();$('request').onclick()");
+  await elements.get('checkoutForm').onsubmit({preventDefault(){}});
+  assert.equal(requests.length,2);assert.equal(requests[1].body.items[0].specialColor,'Flieder');assert.equal(requests[1].body.items[0].qty.M+requests[1].body.items[0].qty.L,10);
   console.log('PASS: direct enquiry, actual four-view JPEG, full-resolution original, optional phone, customer data and confirmed mail response.');return
  }
 
@@ -48,6 +52,22 @@ setTimeout(async()=>{try {
 
  // Existing geometry tests run in the full overview; dedicated zoom tests follow.
  run('autoZoom=false;resetView()');
+
+ // Special-colour request policy: standard swatches are stable IDs, custom colour and cart MOQ are explicit.
+ run("$('swatches').children[4].onclick()");assert.equal(run('state.color'),5);assert.equal(run('isSpecialColor(state)'),false);assert.equal(elements.get('colorName').textContent,'Blau');
+ run("$('specialColorButton').onclick()");assert.equal(elements.get('specialColorField').hidden,false);assert.equal(run('isSpecialColor(state)'),true);assert.equal(elements.get('price').textContent,'Preis auf Anfrage');
+ run("$('cartAdd').onclick()");assert.equal(elements.get('cartCount').textContent,'0');assert.match(elements.get('status').textContent,/gewünschte Sonderfarbe/);
+ run("$('specialColor').value='Flieder';$('specialColor').listeners.input();$('specialColor').listeners.change();state.qty={M:4,L:5};render()");
+ run("$('request').onclick()");assert.notEqual(elements.get('checkoutDialog').open,true);assert.match(elements.get('status').textContent,/10 Stück/);
+ // Several designs of one textile type and special colour can meet the 10-piece minimum together.
+ run("$('cartAdd').onclick()");assert.equal(elements.get('cartCheckout').disabled,true);assert.match(elements.get('cartColorNotice').textContent,/9\/10/);run("$('cartClose').onclick();state.qty={S:1};render();$('cartAdd').onclick()");
+ assert.equal(elements.get('cartCheckout').disabled,false);run("$('cartCheckout').onclick()");assert.equal(elements.get('checkoutDialog').open,true);assert.match(elements.get('checkoutSummary').textContent,/Preis auf Anfrage/);
+ run("$('checkoutClose').onclick();$('cartOpen').onclick()");for(let until=0;until<2;until++)elements.get('cartItems').children[0].children[2].children[1].onclick();run("$('cartClose').onclick()");
+ run("$('swatches').children[0].onclick();state.qty={M:1};render()");assert.equal(run('state.specialColor'),undefined);assert.equal(elements.get('specialColorField').hidden,true);
+ // Previously saved colours remain intact, but are treated as special enquiries.
+ const legacyColour=run("sanitizeProject({format:'mj-print-studio-v1',state:{...state,color:14}})");
+ assert.equal(legacyColour.color,14);assert.equal(legacyColour.specialColor,'Orange');
+ console.log('PASS: five standard colours, special-colour input, per-colour MOQ, mixed sizes/designs, cart and old project compatibility.');
  // Every visible garment surface can host designs outside the old rectangles.
  const initial=run('snapshot()');
  run("state.product=1;state.color=0;selectView('front');addObject({type:'shape',shape:'circle',color:'#ff0000',scale:.2})");

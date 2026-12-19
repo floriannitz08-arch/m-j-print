@@ -9,6 +9,21 @@ const studioPreviewOnly=(location.hostname||'').endsWith('github.io');
 const productKeys=['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'];
 const initialProduct=productKeys.includes(studioParams.get('produkt'))?productKeys.indexOf(studioParams.get('produkt')):1;
 const translations={
+"Gestaltung(en)":["design(s)","design"],
+"Blau":["Blue", "Blå"],
+"Weitere Farbe anfragen":["Request another colour", "Forespørg om anden farve"],
+"Gewünschte Sonderfarbe":["Requested special colour", "Ønsket specialfarve"],
+"z. B. Gelb, Rosa, Navy":["e.g. yellow, pink, navy", "f.eks. gul, lyserød, marineblå"],
+"Die Textilfarbe in der Vorschau ist nur ein Platzhalter.":["The garment colour in the preview is only a placeholder.", "Tekstilfarven i forhåndsvisningen er kun en pladsholder."],
+"Weitere Farben auf Anfrage. Mindestabnahme für Sonderfarben: 10 Stück.":["Other colours on request. Minimum order for special colours: 10 items.", "Andre farver på forespørgsel. Mindstebestilling for specialfarver: 10 stk."],
+"Größen und Verfügbarkeit werden bei der Anfrage bestätigt.":["Sizes and availability are confirmed on enquiry.", "Størrelser og tilgængelighed bekræftes ved forespørgsel."],
+"Sonderfarbe":["Special colour", "Specialfarve"],
+"Sonderfarbe auf Anfrage":["Special colour on request", "Specialfarve på forespørgsel"],
+"Bitte gib die gewünschte Sonderfarbe an.":["Enter your requested special colour.", "Angiv den ønskede specialfarve."],
+"Mindestabnahme 10 Stück je Textilart und Sonderfarbe.":["Minimum 10 items per garment type and special colour.", "Mindst 10 stk. pr. tekstiltype og specialfarve."],
+"Preis auf Anfrage":["Price on request", "Pris på forespørgsel"],
+"Sonderfarben werden hinsichtlich Preis und Verfügbarkeit individuell bestätigt.":["Special colour price and availability are confirmed individually.", "Pris og tilgængelighed af specialfarver bekræftes individuelt."],
+"Kein verbindlicher Kauf.":["No binding purchase.", "Intet bindende køb."],
 "Ziehe eine freie Fläche, um die Ansicht zu verschieben.":["Drag an empty area to pan the view.","Træk i et tomt område for at flytte visningen."],
 "Auto-Zoom":["Auto zoom","Autozoom"],
 "Automatisch zum gewählten Motiv zoomen":["Automatically zoom to selected artwork","Zoom automatisk til det valgte motiv"],

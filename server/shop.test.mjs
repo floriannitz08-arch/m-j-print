@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHmac,randomUUID} from 'node:crypto';
-import {createShop,validateQuote,estimate} from './shop.mjs';
+import {createShop,validateQuote,estimate,describeItems} from './shop.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==';
 const sample=()=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,color:0,qty:{M:2},objects:{front:[{type:'text',x:.5,y:.5,scale:.6,rotation:0,opacity:1,flip:false,color:'#ffffff',text:'TEAM',font:'Arial',weight:'bold'}],back:[],left:[],right:[]}}]});
@@ -101,4 +101,15 @@ test('image edit metadata survives quote validation and original image remains u
   raw.items[0].objects.front=[{...image,[key]:value}];assert.throws(()=>validateQuote(raw),undefined,key);
  }
  raw.items[0].objects.front=[{...image,imageShape:'circle',heightScale:.4}];assert.equal(validateQuote(raw).items[0].objects.front[0].imageShape,'circle');
+});
+test('five standard textile colours; MOQ of 10 across sizes and designs for a special colour and textile type',()=>{
+ const raw=sample(),item=raw.items[0];
+ for(const color of [0,1,7,9,5]){item.color=color;item.qty={M:1};delete item.specialColor;assert.equal(validateQuote(raw).items[0].color,color)}
+ item.color=2;item.specialColor='Flieder';item.qty={M:4,L:5};assert.throws(()=>validateQuote(raw),/Mindestabnahme 10/);
+ item.qty.L=6;let q=validateQuote(raw);assert.equal(q.items[0].specialColor,'Flieder');assert.equal(describeItems(q.items)[0].color,'Flieder (Sonderfarbe auf Anfrage)');
+ item.qty={M:5};raw.items.push({...item,qty:{L:5},specialColor:' flieder '});q=validateQuote(raw);assert.equal(q.items.length,2);
+ raw.items[1].specialColor='Gelb';assert.throws(()=>validateQuote(raw),/Mindestabnahme/);
+ raw.items[1].specialColor='Flieder';raw.items[1].product=2;assert.throws(()=>validateQuote(raw),/Mindestabnahme/);
+ raw.items=[{...item,color:12,qty:{M:10}}];delete raw.items[0].specialColor;assert.equal(validateQuote(raw).items[0].specialColor,'Gelb');
+ raw.items[0].specialColor='';assert.throws(()=>validateQuote(raw),/Sonderfarbe angeben/);
 });

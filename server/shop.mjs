@@ -8,7 +8,10 @@ import {createQuoteMailer,validatePreviews,buildQuoteMail} from './quote-mail.mj
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const names=['Tanktop','T-Shirt','Longsleeve','Pullover','Hoodie','Poloshirt'];
-const colors=['Schwarz','Weiß','Grau','Anthrazit','Navy','Royalblau','Hellblau','Rot','Bordeaux','Grün','Khaki','Beige','Gelb','Rosa','Orange','Lila'];
+const colors=['Schwarz','Weiß','Grau','Anthrazit','Navy','Blau','Hellblau','Rot','Bordeaux','Grün','Khaki','Beige','Gelb','Rosa','Orange','Lila'];
+const STANDARD_COLORS=[0,1,7,9,5],SPECIAL_MIN=10;
+const isSpecialColor=p=>!STANDARD_COLORS.includes(p.color);
+const specialName=p=>p.specialColor??colors[p.color];
 const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
 const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
 const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield'];
@@ -36,6 +39,12 @@ export function validateQuote(raw){
   const qty={},objects={front:[],back:[],left:[],right:[]};
   for(const size of sizes){const n=p.qty?.[size]??0;assert(Number.isInteger(n)&&n>=0&&n<=999,'Ungültige Stückzahl.');qty[size]=n}
   assert(Object.values(qty).reduce((a,c)=>a+c,0)>0,'Produktmenge fehlt.');
+  let specialColor;
+  if(isSpecialColor(p)){
+   assert(p.specialColor==null||typeof p.specialColor==='string','Ungültige Sonderfarbe.');
+   specialColor=(p.specialColor??colors[p.color]).trim().replace(/\s+/g,' ');
+   assert(specialColor.length>0&&specialColor.length<=80,'Bitte gewünschte Sonderfarbe angeben.');
+  }else assert(!p.specialColor,'Sonderfarbe ist nur als separate Anfrage möglich.');
   for(const side of sides){
    const list=p.objects?.[side];assert(Array.isArray(list)&&list.length<=100,'Ungültige Druckposition oder Ebene.');
    if(p.layout!=='free-v1'&&p.product===0&&(side==='left'||side==='right')){assert(!list.length,'Tanktop besitzt keine Ärmel.');continue}
@@ -62,11 +71,18 @@ export function validateQuote(raw){
     objects[side].push(obj)
    }
   }
-  return {...(p.layout==='free-v1'?{layout:p.layout}:{}),product:p.product,color:p.color,view:'front',selected:null,qty,objects}
+  return {...(p.layout==='free-v1'?{layout:p.layout}:{}),product:p.product,color:p.color,...(specialColor?{specialColor}:{}),view:'front',selected:null,qty,objects}
  });
+ // Minimum applies per textile type and requested colour, across all sizes/designs in this request.
+ const groups=new Map();
+ for(const p of items)if(isSpecialColor(p)){
+  const key=p.product+'|'+specialName(p).toLocaleLowerCase('de-DE'),g=groups.get(key)||{quantity:0,product:p.product,name:specialName(p)};
+  g.quantity+=Object.values(p.qty).reduce((a,c)=>a+c,0);groups.set(key,g)
+ }
+ for(const g of groups.values())assert(g.quantity>=SPECIAL_MIN,'Sonderfarbe: Mindestabnahme 10 Stück je Textilart und Sonderfarbe.');
  return {format:'mj-print-quote-v2',customer,items,consent:true}
 }
-export const describeItems=items=>items.map(p=>({product:names[p.product],color:colors[p.color],sizes:Object.entries(p.qty).filter(([,n])=>n>0).map(([k,n])=>k+': '+n).join(', '),quantity:Object.values(p.qty).reduce((a,c)=>a+c,0),positions:sides.filter(v=>p.objects[v]?.length)}));
+export const describeItems=items=>items.map(p=>({product:names[p.product],color:isSpecialColor(p)?specialName(p)+' (Sonderfarbe auf Anfrage)':colors[p.color],special:isSpecialColor(p),sizes:Object.entries(p.qty).filter(([,n])=>n>0).map(([k,n])=>k+': '+n).join(', '),quantity:Object.values(p.qty).reduce((a,c)=>a+c,0),positions:sides.filter(v=>p.objects[v]?.length)}));
 export const estimate=items=>items.reduce((sum,p)=>sum+priceGuide[p.product]*Object.values(p.qty).reduce((a,c)=>a+c,0),0);
 function validateOffer(raw,now=Date.now()){
  assert(raw&&Number.isInteger(raw.totalCents)&&raw.totalCents>=100&&raw.totalCents<=5000000,'Bestätigten Gesamtpreis in Cent angeben.');
