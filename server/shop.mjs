@@ -12,6 +12,8 @@ const colors=['Schwarz','Weiß','Grau','Anthrazit','Navy','Royalblau','Hellblau'
 const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
 const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
 const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield'];
+const imageShapes=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart'];
+const imageFits=['stretch','cover','contain'];
 const LIMIT=30*1024*1024;
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const eq=(a,b)=>{if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y)};
@@ -47,6 +49,15 @@ export function validateQuote(raw){
      assert(typeof o.src==='string'&&o.src.length<=17000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.src),'Ungültige Bilddatei.');
      assert(finite(o.aspect,.001,1000)&&finite(o.pixelWidth,1,50000)&&finite(o.pixelHeight,1,50000)&&o.pixelWidth*o.pixelHeight<=50000000,'Ungültige Bildabmessungen.');
      obj.src=o.src;obj.name=clean(o.name,120)||'Bild';obj.aspect=o.aspect;obj.pixelWidth=o.pixelWidth;obj.pixelHeight=o.pixelHeight;
+     // Independent image geometry and non-destructive crop metadata must survive the email attachment.
+     if(o.heightScale!=null){assert(finite(o.heightScale,.005,1),'Ungültige Bildhöhe.');obj.heightScale=o.heightScale}
+     if(o.imageShape!=null){assert(imageShapes.includes(o.imageShape),'Ungültige Bildform.');obj.imageShape=o.imageShape}
+     if(o.imageFit!=null){assert(imageFits.includes(o.imageFit),'Ungültiger Bildausschnitt.');obj.imageFit=o.imageFit}
+     if(obj.imageShape==='circle'){assert(obj.heightScale!=null&&Math.abs(obj.scale-obj.heightScale)<1e-8,'Kreis muss gleich hohe und breite Maße haben.')}
+     for(const k of ['cropX','cropY'])if(o[k]!=null){assert(finite(o[k],0,1),'Ungültige Ausschnittposition.');obj[k]=o[k]}
+     if(o.cropZoom!=null){assert(finite(o.cropZoom,1,4),'Ungültige Ausschnittvergrößerung.');obj.cropZoom=o.cropZoom}
+     if(o.lockRatio!=null){assert(typeof o.lockRatio==='boolean','Ungültiges Seitenverhältnis.');obj.lockRatio=o.lockRatio}
+
     }
     objects[side].push(obj)
    }

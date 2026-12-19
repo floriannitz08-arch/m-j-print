@@ -14,6 +14,7 @@
 
 .cart-badge{margin-left:5px;padding:1px 5px;background:#d9b65d;color:#18140a;border-radius:20px;font-size:11px;font-weight:800}.commerce-dialog{width:min(720px,calc(100% - 24px));max-height:88dvh;overflow:auto}.cart-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.cart-head button{margin:0}.cart-items{display:grid;gap:9px}.cart-item{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:center;background:#171716;border:1px solid #444139;border-radius:9px;padding:10px}.cart-item img{width:86px;height:86px;border-radius:6px;object-fit:contain;background:#e6e3db}.cart-item h3{margin:0;font-size:15px}.cart-item p{margin:3px 0;font-size:12px;color:#c5c0b4}.cart-item .price{color:var(--gold-light);font-weight:750}.cart-item .cart-actions{display:flex;flex-direction:column;gap:4px}.cart-item button{margin:0;font-size:12px;padding:6px 9px}.cart-total{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:12px;font-weight:700}.cart-total strong{font-size:22px;color:var(--gold-light)}.payment-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.payment-option{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #4d483c;border-radius:8px;cursor:pointer}.payment-option input,input[type=checkbox]{width:auto;accent-color:var(--gold)}.payment-option strong{display:block;font-size:13px}.checkout-fields{border:0;padding:0;margin:0;min-width:0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .full{grid-column:1/-1}.check-row{display:flex;gap:9px;align-items:flex-start;font-size:12px;margin:12px 0;color:#d4d0c3}.check-row input{margin-top:4px}.assist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.assist-option{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px;min-width:0}.assist-option img{width:100%;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#2c2b28 0 25%,#34332e 0 50%) 0 0/14px 14px;border-radius:6px}.assist-option span{font-size:11px}.notice-box{border:1px solid #736039;background:#292416;border-radius:8px;padding:10px;color:#f1ddab;font-size:12px}.active-edit{color:var(--gold-light);font-size:12px;margin:0 0 6px}.status-error{color:#ffb4a9}.spinner{color:#c7c0ad;font-size:12px}.cart-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cart-controls button{margin:0;font-size:12px}.cart-counter{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:540px){.cart-item{grid-template-columns:62px minmax(0,1fr);gap:8px}.cart-item img{width:62px;height:62px}.cart-item .cart-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.payment-options,.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.assist-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cart-total strong{font-size:18px}}
+.image-tools{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:2px}.image-check{display:flex;align-items:center;gap:7px;color:#d6d3c9;font-size:12px}.image-check input{width:auto;margin:0;accent-color:var(--gold)}.image-tools .help{margin:0}.image-tools button{margin:0;font-size:12px}.image-size-fields input{margin:0}.image-size-fields output{white-space:nowrap}
 .preview-banner{background:#282418;color:#f5dc9a;text-align:center;padding:9px 16px;font-size:13px;border-bottom:1px solid #625533}.header-actions button{white-space:nowrap}@media(max-width:540px){.site-header{flex-wrap:wrap}.header-actions{width:100%;justify-content:flex-end}}
 </style>
 </head>
@@ -25,7 +26,15 @@
 <section class="panel workspace" aria-label="Designfläche"><div class="workspace-head"><div><p class="eyebrow">M&amp;J Designstudio</p><h1>Dein Motiv. Dein Style.</h1></div><div class="history"><button id="undo" aria-label="Rückgängig"><b>↶</b> Rückgängig</button><button id="redo" aria-label="Wiederholen"><b>↷</b> Wiederholen</button></div></div><div class="tools" aria-label="Gestaltungswerkzeuge"><button id="addText">＋ Text</button><button id="addImage">↑ Bild hochladen</button><button id="assistOpen">✦ Motiv-Assistent</button><button id="addShape">◇ Motive</button><button id="addTemplate">▤ Vorlagen</button><button id="togglePreview" aria-pressed="false">Vorschau</button></div>
 <div class="stage"><div class="canvas-wrap"><canvas id="canvas" width="600" height="600" tabindex="0" aria-label="Gestaltungsvorschau. Gewähltes Motiv mit Pfeiltasten verschieben, Entfernen löscht das Motiv."></canvas></div><span class="stage-note" id="stageNote">Vorne · Freie Platzierung</span><div class="zoom" aria-label="Ansicht vergrößern"><button id="zoomOut" aria-label="Verkleinern">−</button><span id="zoomLabel">100 %</span><button id="zoomIn" aria-label="Vergrößern">+</button></div></div><div class="stage-bottom"><div class="views" id="viewButtons" aria-label="Ansichten"></div><button id="downloadPreview">↓ Vorschau (PNG)</button></div></section>
 <aside class="panel panel-body" aria-label="Motiv und Anfrage"><p class="eyebrow">Gestaltung</p><h2>Motiv bearbeiten</h2><div id="empty" class="empty">Füge Text, ein eigenes Bild oder ein Motiv hinzu. Ziehe es auf der Vorschau an die gewünschte Stelle.</div>
-<div id="editor" hidden><div class="fields"><div class="field full" id="textField"><label class="form-label" for="textValue">Text</label><textarea id="textValue" rows="2" maxlength="160"></textarea></div><div class="field full" id="fontField"><label class="form-label" for="font">Schriftart</label><select id="font"><option value="Arial">Modern · Arial</option><option value="Georgia">Klassisch · Georgia</option><option value="Impact">Markant · Impact</option><option value="Verdana">Klar · Verdana</option><option value="Courier New">Mono · Courier New</option><option value="Trebuchet MS">Sportlich · Trebuchet</option></select></div><div class="field" id="colorField"><label class="form-label" for="ink">Motivfarbe</label><input id="ink" type="color" value="#ffffff"></div><div class="field" id="weightField"><label class="form-label" for="weight">Schriftstil</label><select id="weight"><option value="normal">Normal</option><option value="bold">Fett</option><option value="italic">Kursiv</option><option value="bold italic">Fett kursiv</option></select></div><div class="field full"><label class="form-label" for="scale">Größe <output id="scaleLabel"></output></label><input id="scale" type="range" min="0.005" max="1" step="0.005"></div><div class="field full"><label class="form-label" for="rotation">Drehung <output id="rotationLabel"></output></label><input id="rotation" type="range" min="-180" max="180" step="1"></div><div class="field full"><label class="form-label" for="opacity">Deckkraft <output id="opacityLabel"></output></label><input id="opacity" type="range" min=".1" max="1" step=".05"></div></div><div class="actions"><button id="center">Zentrieren</button><button id="flip">Spiegeln</button><button id="duplicate">Duplizieren</button><button id="delete">Löschen</button><button id="up">Nach vorn</button><button id="down">Nach hinten</button></div><p class="help" id="quality"></p></div><div id="layerTools" hidden><h3>Ebenen</h3><div class="layerlist" id="layers"></div><button id="downloadPrint" class="wide">Motivfläche als PNG exportieren</button></div>
+<div id="editor" hidden><div class="fields"><div class="field full" id="textField"><label class="form-label" for="textValue">Text</label><textarea id="textValue" rows="2" maxlength="160"></textarea></div><div class="field full" id="fontField"><label class="form-label" for="font">Schriftart</label><select id="font"><option value="Arial">Modern · Arial</option><option value="Georgia">Klassisch · Georgia</option><option value="Impact">Markant · Impact</option><option value="Verdana">Klar · Verdana</option><option value="Courier New">Mono · Courier New</option><option value="Trebuchet MS">Sportlich · Trebuchet</option></select></div><div class="field" id="colorField"><label class="form-label" for="ink">Motivfarbe</label><input id="ink" type="color" value="#ffffff"></div><div class="field" id="weightField"><label class="form-label" for="weight">Schriftstil</label><select id="weight"><option value="normal">Normal</option><option value="bold">Fett</option><option value="italic">Kursiv</option><option value="bold italic">Fett kursiv</option></select></div><div class="field full image-tools" id="imageTools" hidden>
+<div class="field"><label class="form-label" for="imageShape">Bildform</label><select id="imageShape"><option value="rect">Original / Rechteck</option><option value="rounded">Abgerundetes Rechteck</option><option value="circle">Kreis</option><option value="oval">Oval</option><option value="triangle">Dreieck</option><option value="diamond">Raute</option><option value="hexagon">Sechseck</option><option value="star">Stern</option><option value="heart">Herz</option></select></div>
+<div class="fields image-size-fields"><div class="field"><label class="form-label" for="imageWidth">Breite <output id="imageWidthLabel"></output></label><input id="imageWidth" type="range" min=".005" max="1" step=".005"></div><div class="field"><label class="form-label" for="imageHeight">Höhe <output id="imageHeightLabel"></output></label><input id="imageHeight" type="range" min=".005" max="1" step=".005"></div></div>
+<label class="image-check"><input id="imageLock" type="checkbox"> <span>Seitenverhältnis beibehalten</span></label>
+<p class="help">Ziehe an den acht Bildgriffen, um Kanten und Ecken einzeln zu ändern.</p>
+<div class="field"><label class="form-label" for="imageFit">Bildausschnitt</label><select id="imageFit"><option value="stretch">Frei strecken</option><option value="cover">Form füllen (Zuschneiden)</option><option value="contain">Ganzes Bild einpassen</option></select></div>
+<div class="fields image-size-fields" id="cropControls" hidden><div class="field full"><label class="form-label" for="cropZoom">Ausschnitt vergrößern <output id="cropZoomLabel"></output></label><input id="cropZoom" type="range" min="1" max="4" step=".05"></div><div class="field"><label class="form-label" for="cropX">Ausschnitt links / rechts</label><input id="cropX" type="range" min="0" max="1" step=".01"></div><div class="field"><label class="form-label" for="cropY">Ausschnitt oben / unten</label><input id="cropY" type="range" min="0" max="1" step=".01"></div></div>
+<button id="resetImage" type="button" class="wide">Originalform wiederherstellen</button>
+</div><div class="field full" id="scaleField"><label class="form-label" for="scale">Größe <output id="scaleLabel"></output></label><input id="scale" type="range" min="0.005" max="1" step="0.005"></div><div class="field full"><label class="form-label" for="rotation">Drehung <output id="rotationLabel"></output></label><input id="rotation" type="range" min="-180" max="180" step="1"></div><div class="field full"><label class="form-label" for="opacity">Deckkraft <output id="opacityLabel"></output></label><input id="opacity" type="range" min=".1" max="1" step=".05"></div></div><div class="actions"><button id="center">Zentrieren</button><button id="flip">Spiegeln</button><button id="duplicate">Duplizieren</button><button id="delete">Löschen</button><button id="up">Nach vorn</button><button id="down">Nach hinten</button></div><p class="help" id="quality"></p></div><div id="layerTools" hidden><h3>Ebenen</h3><div class="layerlist" id="layers"></div><button id="downloadPrint" class="wide">Motivfläche als PNG exportieren</button></div>
 <div class="divider"></div><p class="eyebrow">Angebot</p><h2 id="productName">T-Shirt</h2><h3>Größe &amp; Menge</h3><div id="sizes" class="size-grid"></div><div class="price-line"><span id="count">1 Stück</span><strong id="price">ab 17,95 €</strong></div><p class="help">Orientierung anhand der Ab-Preise der Website, inkl. MwSt. und Textildruck. Druckpositionen, Aufdruck und Versand können den Endpreis verändern.</p><p id="cartEditNote" class="active-edit" hidden>Warenkorbposition wird bearbeitet.</p><button id="request" class="primary wide">Anfrage senden</button><button id="cartAdd" class="wide">In den Warenkorb</button><p class="help" id="requestHelp">Endpreis und Verfügbarkeit werden von M&amp;J Print bestätigt. Bezahlt wird erst nach einem bestätigten Angebot.</p></aside>
 </main>
 <div id="status" class="status" role="status" aria-live="polite"></div><footer class="footer">M&amp;J Print · <a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutz</a> · Bilder bleiben bis zum aktiven Export oder Absenden auf deinem Gerät.</footer>
@@ -37,7 +46,7 @@
 <dialog id="assistDialog" class="commerce-dialog" aria-labelledby="assistTitle"><div class="cart-head"><h2 id="assistTitle">Motiv-Assistent</h2><button id="assistClose" aria-label="Motiv-Assistent schließen">✕</button></div><p class="muted">Erstelle kostenlos drei grafische Motivvorschläge direkt auf deinem Gerät. Der Assistent kombiniert Vorlagen, Formen, Farben und deinen Text; er ist kein generatives KI-Modell.</p><label class="form-label" for="assistText">Text oder Thema</label><input id="assistText" maxlength="60" placeholder="z. B. Team Nord, Berge oder Liebe"><div class="form-grid" style="margin-top:10px"><div><label class="form-label" for="assistStyle">Stil</label><select id="assistStyle"><option value="badge">Emblem</option><option value="minimal">Minimal</option><option value="bold">Statement</option></select></div><div><label class="form-label" for="assistColor">Farbe</label><input id="assistColor" type="color" value="#d9b65d"></div></div><button class="primary wide" id="assistGenerate">Vorschläge erstellen</button><div class="assist-grid" id="assistGallery" style="margin-top:12px"></div><p class="help">Wähle einen Vorschlag, um ihn als Bildmotiv in dein Design einzufügen.</p></dialog>
 <input class="file-input" id="cartFile" type="file" accept=".json,application/json" tabindex="-1" aria-label="Warenkorbdatei">
 <noscript><p>Bitte JavaScript aktivieren, um das Designstudio zu verwenden.</p></noscript>
-<script src="studio-i18n.js?v=quote1"></script>
+<script src="studio-i18n.js?v=image2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -55,6 +64,12 @@ products.forEach(p=>p[0]=tr(p[0]));colors.forEach(c=>c[0]=tr(c[0]));for(const ke
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const FREE_LAYOUT='free-v1',MIN_SCALE=.005;
+const IMAGE_SHAPES=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart'];
+const IMAGE_FITS=['stretch','cover','contain'];
+const IMAGE_HANDLES=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+const imageHeight=o=>o.heightScale??o.scale/(o.aspect||1);
+const ratioLocked=o=>o.imageShape==='circle'||o.lockRatio===true;
+const pct=v=>(Math.round(v*1000)/10).toLocaleString(studioLocale)+' %';
 let state={layout:FREE_LAYOUT,product:initialProduct,color:0,view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{M:1}};
 let zoom=1,preview=false,history=[],future=[],drag=null,mode='shape',serial=0;
 const imgCache=new Map(),garments=[],tintCache=new Map();
@@ -83,7 +98,7 @@ function legacyArea(view=state.view,product=state.product){
 function area(){return {x:48,y:38,w:504,h:504}}
 function migrateObject(o,view,product){
  const prev=legacyArea(view,product),a=area();
- o.x=(prev.x+o.x*prev.w-a.x)/a.w;o.y=(prev.y+o.y*prev.h-a.y)/a.h;o.scale=o.scale*prev.w/a.w;
+ o.x=(prev.x+o.x*prev.w-a.x)/a.w;o.y=(prev.y+o.y*prev.h-a.y)/a.h;o.scale=o.scale*prev.w/a.w;if(o.type==='image'&&o.heightScale!=null)o.heightScale*=prev.h/a.h;
  return o;
 }
 function loadImage(src){if(imgCache.has(src))return imgCache.get(src);const im=new Image();im.onload=()=>draw();im.onerror=()=>notify('Ein Bild konnte nicht geladen werden.');im.src=src;imgCache.set(src,im);return im}
@@ -142,16 +157,44 @@ function textMetrics(g,o,w){
 }
 function dims(g,o,a){
  const w=o.scale*a.w;if(o.type==='text')return {w,h:textMetrics(g,o,w).h};
- if(o.type==='image')return {w,h:w/(o.aspect||1)};
+ if(o.type==='image')return {w,h:imageHeight(o)*a.h};
  return {w,h:w*.82};
 }
 function smoothImages(g){
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
 }
+// A non-destructive image mask in the local, rotated artwork coordinates.
+function imagePath(g,kind,w,h){
+ const x=w/2,y=h/2,r=Math.min(w,h)*.18;
+ g.beginPath();
+ switch(kind){
+ case 'rounded':
+  g.moveTo(-x+r,-y);g.lineTo(x-r,-y);g.quadraticCurveTo(x,-y,x,-y+r);g.lineTo(x,y-r);g.quadraticCurveTo(x,y,x-r,y);g.lineTo(-x+r,y);g.quadraticCurveTo(-x,y,-x,y-r);g.lineTo(-x,-y+r);g.quadraticCurveTo(-x,-y,-x+r,-y);break;
+ case 'circle':case 'oval':g.ellipse(0,0,x,y,0,0,Math.PI*2);break;
+ case 'triangle':g.moveTo(0,-y);g.lineTo(x,y);g.lineTo(-x,y);break;
+ case 'diamond':g.moveTo(0,-y);g.lineTo(x,0);g.lineTo(0,y);g.lineTo(-x,0);break;
+ case 'hexagon':g.moveTo(-x/2,-y);g.lineTo(x/2,-y);g.lineTo(x,0);g.lineTo(x/2,y);g.lineTo(-x/2,y);g.lineTo(-x,0);break;
+ case 'star':for(let i=0;i<10;i++){const t=-Math.PI/2+i*Math.PI/5,k=i%2?.42:1;const xx=Math.cos(t)*x*k,yy=Math.sin(t)*y*k;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}break;
+ case 'heart':g.moveTo(0,y);g.bezierCurveTo(-x*.9,y*.1,-x*1.35,-y*.35,-x*.5,-y*.72);g.bezierCurveTo(-x*.25,-y*.9,0,-y*.55,0,-y*.35);g.bezierCurveTo(0,-y*.55,x*.25,-y*.9,x*.5,-y*.72);g.bezierCurveTo(x*1.35,-y*.35,x*.9,y*.1,0,y);break;
+ default:g.rect(-x,-y,w,h);break;
+ }
+ g.closePath()
+}
+function imageGeometry(o,w,h,iw,ih){
+ let sw=iw,sh=ih,sx=0,sy=0,dw=w,dh=h;
+ if(o.imageFit==='cover'){
+  const dst=w/h,src=iw/ih;
+  if(src>dst)sw=ih*dst;else sh=iw/dst;
+  const z=o.cropZoom??1;sw/=z;sh/=z;sx=(iw-sw)*(o.cropX??.5);sy=(ih-sh)*(o.cropY??.5)
+ }else if(o.imageFit==='contain'){
+  const k=Math.min(w/iw,h/ih);dw=iw*k;dh=ih*k;
+ }
+ return {sx,sy,sw,sh,dw,dh}
+}
 function drawObject(g,o,a){
  const {w,h}=dims(g,o,a);g.save();g.translate(a.x+o.x*a.w,a.y+o.y*a.h);g.rotate(o.rotation*Math.PI/180);g.scale(o.flip?-1:1,1);g.globalAlpha=o.opacity;g.fillStyle=o.color;
  if(o.type==='text'){const t=textMetrics(g,o,w);g.font=(o.weight==='bold italic'?'italic bold':o.weight)+' '+t.fontSize+'px '+JSON.stringify(o.font);g.textAlign='center';g.textBaseline='middle';t.lines.forEach((s,i)=>g.fillText(s,0,(i-(t.lines.length-1)/2)*t.fontSize*1.12))}
- else if(o.type==='image'){const im=loadImage(o.src);if(im.complete&&im.naturalWidth){smoothImages(g);g.drawImage(im,-w/2,-h/2,w,h)}}
+ else if(o.type==='image'){const im=loadImage(o.src);if(im.complete&&im.naturalWidth){smoothImages(g);imagePath(g,o.imageShape||'rect',w,h);g.clip();const q=imageGeometry(o,w,h,im.naturalWidth,im.naturalHeight);g.drawImage(im,q.sx,q.sy,q.sw,q.sh,-q.dw/2,-q.dh/2,q.dw,q.dh)}}
  else drawShape(g,o.shape,w,h);g.restore();return {w,h};
 }
 // The design always uses 600 logical units. The actual canvas is rendered at 2x or
@@ -194,7 +237,14 @@ function draw(out=ctx,exportPreview=false){
  if(garment){out.save();out.shadowColor='#0003';out.shadowBlur=15*pixelScale;out.shadowOffsetY=9*pixelScale;out.drawImage(garment,48,38,504,504);out.restore()}
  else{out.fillStyle='#777';out.font='15px Arial';out.textAlign='center';out.fillText(tr('Produktansicht wird geladen …'),300,300)}
  drawMotifs(out,garment);
- if(!preview&&!exportPreview){const o=active();if(o){const {w,h}=dims(out,o,a);out.save();out.translate(a.x+o.x*a.w,a.y+o.y*a.h);out.rotate(o.rotation*Math.PI/180);out.strokeStyle='#d9b65d';out.fillStyle='#fff5cd';out.lineWidth=1.5;out.strokeRect(-w/2-3,-h/2-3,w+6,h+6);for(const xx of [-w/2-3,w/2+3])for(const yy of [-h/2-3,h/2+3]){out.fillRect(xx-4,yy-4,8,8);out.strokeRect(xx-4,yy-4,8,8)}out.restore()}}
+ if(!preview&&!exportPreview){const o=active();if(o){
+  const {w,h}=dims(out,o,a),unit=handleUnit();out.save();out.translate(a.x+o.x*a.w,a.y+o.y*a.h);out.rotate(o.rotation*Math.PI/180);
+  const b=selectionBox(o,w,h,unit);out.strokeStyle='#b18627';out.fillStyle='#fff5cd';out.lineWidth=1.6*unit;out.strokeRect(-b.x,-b.y,b.x*2,b.y*2);
+  const points=o.type==='image'?IMAGE_HANDLES:IMAGE_HANDLES.filter(([x,y])=>x&&y);
+  for(const [x,y] of points){const px=x*b.x,py=y*b.y,size=(x&&y?10:9)*unit;out.fillRect(px-size/2,py-size/2,size,size);out.strokeRect(px-size/2,py-size/2,size,size)}
+  out.restore()
+ }}
+
  out.restore();
  if(out===ctx)updateImageQuality();
 }
@@ -202,22 +252,55 @@ function updateImageQuality(){
  const o=active(),label=$('quality');
  if(!o||o.type!=='image'){label.textContent='';return}
  const {w,h}=dims(ctx,o,area()),{css,dpr}=displayMetrics(),factor=css/LOGICAL_SIZE*dpr*zoom;
- const low=(o.pixelWidth||0)<w*factor||(o.pixelHeight||0)<h*factor;
+ const q=imageGeometry(o,w,h,o.pixelWidth||1,o.pixelHeight||1),low=q.sw<q.dw*factor||q.sh<q.dh*factor;
  label.textContent=(o.pixelWidth||0)+' × '+(o.pixelHeight||0)+' '+tr('Pixel · Original bleibt unverändert.')+(low?' '+tr('Für diese Vergrößerung ist das Original zu klein. Verwende ein höher aufgelöstes Bild.'):'');
 }
 function bounded(o){
- // Constrain the centre to the image frame, not to predefined print zones or the motif's dimensions.
- // Artwork may cross the outline for an edge-to-edge design; the photographic mask handles clipping.
+ // Centres stay within the garment frame; designs may still cross the silhouette.
  o.scale=clamp(o.scale,MIN_SCALE,1);o.x=clamp(o.x,0,1);o.y=clamp(o.y,0,1);
+ if(o.type==='image'&&o.heightScale!=null)o.heightScale=clamp(o.heightScale,MIN_SCALE,1);
+ if(o.type==='image'&&o.imageShape==='circle')o.heightScale=o.scale;
+}
+function resizeImage(o,w,h,lock=false,axis='both'){
+ const ow=o.scale,oh=imageHeight(o);
+ if(o.imageShape==='circle'){const n=clamp(axis==='height'?h:w,MIN_SCALE,1);o.scale=o.heightScale=n;return}
+ if(lock){
+  let k=axis==='height'?h/oh:axis==='width'?w/ow:(w*ow+h*oh)/(ow*ow+oh*oh);
+  const lower=Math.max(MIN_SCALE/ow,MIN_SCALE/oh),upper=Math.min(1/ow,1/oh);
+  // Very old/extreme aspect ratios may exceed the frame; clamp robustly.
+  k=clamp(k,Math.min(lower,upper),upper);w=ow*k;h=oh*k;
+ }
+ o.scale=clamp(w,MIN_SCALE,1);o.heightScale=clamp(h,MIN_SCALE,1)
+}
+function setImageShape(o,shape){
+ if(!IMAGE_SHAPES.includes(shape))return;
+ const prev=o.imageShape||'rect';o.imageShape=shape;
+ if(shape==='circle')resizeImage(o,Math.min(o.scale,imageHeight(o)),0,false,'width');
+ if(prev==='rect'&&shape!=='rect'&&(!o.imageFit||o.imageFit==='stretch'))o.imageFit='cover';
+}
+function resetImage(o){
+ const width=Math.min(o.scale,1,o.aspect||1);
+ o.scale=clamp(width,MIN_SCALE,1);delete o.heightScale;delete o.imageShape;delete o.imageFit;delete o.cropX;delete o.cropY;delete o.cropZoom;delete o.lockRatio;
+ bounded(o)
 }
 function addObject(data){transact(()=>{
  const o={id:uid(),type:'text',text:tr('Dein Text'),font:'Arial',weight:'bold',color:state.color===1?'#202020':'#ffffff',scale:.64,rotation:0,x:.5,y:.37,opacity:1,flip:false,...data};
  // Keep sensible initial logo sizes; duplicates already use full-view coordinates.
- if(!data.id)migrateObject(o,state.view,state.product);
+ if(!data.id){migrateObject(o,state.view,state.product);if(o.type==='image'&&imageHeight(o)>1)o.scale=Math.max(MIN_SCALE,o.aspect||1)}
  current().push(o);state.selected=o.id;bounded(o);preview=false
  });notify('Motiv hinzugefügt.')}
 function selectView(view){if(!allowedViews().includes(view))return;state.view=view;state.selected=null;preview=false;render()}
-function updateField(key,value){const o=active();if(!o)return;transact(()=>{o[key]=value;bounded(o)})}
+function updateField(key,value){const o=active();if(!o)return;transact(()=>{if(key==='scale'&&o.type==='image')resizeImage(o,value,imageHeight(o),true,'width');else o[key]=value;bounded(o)})}
+function syncImageControls(o){
+ const image=o?.type==='image';$('imageTools').hidden=!image;$('scaleField').hidden=image;
+ if(!image)return;
+ $('imageShape').value=o.imageShape||'rect';$('imageFit').value=o.imageFit||'stretch';$('imageWidth').value=o.scale;$('imageHeight').value=clamp(imageHeight(o),MIN_SCALE,1);
+ $('imageWidthLabel').textContent=pct(o.scale);$('imageHeightLabel').textContent=pct(imageHeight(o));
+ $('imageLock').checked=ratioLocked(o);$('imageLock').disabled=o.imageShape==='circle';
+ $('cropControls').hidden=o.imageFit!=='cover';$('cropX').value=o.cropX??.5;$('cropY').value=o.cropY??.5;$('cropZoom').value=o.cropZoom??1;$('cropZoomLabel').textContent=pct(o.cropZoom??1);
+ const {w,h}=dims(ctx,o,area()),iw=o.pixelWidth||1,ih=o.pixelHeight||1,q=imageGeometry(o,w,h,iw,ih);
+ $('cropX').disabled=o.imageFit!=='cover'||iw-q.sw<.1;$('cropY').disabled=o.imageFit!=='cover'||ih-q.sh<.1
+}
 function render(){
  const p=products[state.product];document.querySelectorAll('.product').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===state.product)));
  document.querySelectorAll('.swatch').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===state.color)));
@@ -226,7 +309,7 @@ function render(){
  $('positionHelp').textContent=tr('Platziere Motive frei auf der gesamten sichtbaren Textilfläche. Außerhalb der Kontur wird das Motiv in der Vorschau abgeschnitten. Die tatsächliche Druckbarkeit wird vor dem Auftrag geprüft.');
  $('undo').disabled=!history.length;$('redo').disabled=!future.length;$('togglePreview').setAttribute('aria-pressed',String(preview));$('togglePreview').textContent=preview?tr('Bearbeiten'):tr('Vorschau');
  $('zoomLabel').textContent=Math.round(zoom*100)+' %';$('zoomIn').disabled=zoom>=1.6;$('zoomOut').disabled=zoom<=.8;
- const o=active();$('empty').hidden=!!o;$('editor').hidden=!o;$('layerTools').hidden=!current().length;
+ const o=active();syncImageControls(o);$('empty').hidden=!!o;$('editor').hidden=!o;$('layerTools').hidden=!current().length;
  if(o){const isText=o.type==='text',isImage=o.type==='image';for(const id of ['textField','fontField','weightField'])$(id).hidden=!isText;$('colorField').hidden=isImage;$('textValue').value=o.text||'';$('font').value=o.font||'Arial';$('weight').value=o.weight||'normal';$('ink').value=o.color||'#ffffff';$('scale').value=o.scale;$('rotation').value=o.rotation;$('opacity').value=o.opacity;$('scaleLabel').textContent=Math.round(o.scale*100)+' %';$('rotationLabel').textContent=o.rotation+'°';$('opacityLabel').textContent=Math.round(o.opacity*100)+' %';
 
  }
@@ -241,7 +324,24 @@ $('undo').onclick=undo;$('redo').onclick=redo;$('addText').onclick=()=>addObject
 for(const [id,key] of [['textValue','text'],['font','font'],['weight','weight'],['ink','color'],['scale','scale'],['rotation','rotation'],['opacity','opacity']]){
  const el=$(id);const val=()=>el.type==='range'?Number(el.value):el.value;
  // One undo step per complete edit, immediate visual feedback while typing or sliding.
- let pending=false;el.addEventListener('input',()=>{let o=active();if(!o)return;if(!pending){checkpoint();pending=true}o[key]=val();bounded(o);draw();$('scaleLabel').textContent=Math.round(o.scale*100)+' %';$('rotationLabel').textContent=o.rotation+'°';$('opacityLabel').textContent=Math.round(o.opacity*100)+' %';$('undo').disabled=false;$('redo').disabled=true});el.addEventListener('change',()=>{pending=false;render()});el.addEventListener('blur',()=>{if(pending){pending=false;render()}})
+ let pending=false;el.addEventListener('input',()=>{let o=active();if(!o)return;if(!pending){checkpoint();pending=true}if(key==='scale'&&o.type==='image')resizeImage(o,val(),imageHeight(o),true,'width');else o[key]=val();bounded(o);draw();$('scaleLabel').textContent=Math.round(o.scale*100)+' %';$('rotationLabel').textContent=o.rotation+'°';$('opacityLabel').textContent=Math.round(o.opacity*100)+' %';$('undo').disabled=false;$('redo').disabled=true});el.addEventListener('change',()=>{pending=false;render()});el.addEventListener('blur',()=>{if(pending){pending=false;render()}})
+}
+$('imageShape').onchange=()=>{const o=active();if(o?.type==='image')transact(()=>setImageShape(o,$('imageShape').value))};
+$('imageFit').onchange=()=>{const o=active();if(o?.type==='image'&&IMAGE_FITS.includes($('imageFit').value))transact(()=>o.imageFit=$('imageFit').value)};
+$('imageLock').onchange=()=>{const o=active();if(o?.type==='image'&&o.imageShape!=='circle')transact(()=>o.lockRatio=$('imageLock').checked)};
+$('resetImage').onclick=()=>{const o=active();if(o?.type==='image')transact(()=>resetImage(o))};
+for(const id of ['imageWidth','imageHeight','cropX','cropY','cropZoom']){
+ const el=$(id);let pending=false;
+ el.addEventListener('input',()=>{
+  const o=active();if(o?.type!=='image')return;if(!pending){checkpoint();pending=true}
+  const v=Number(el.value);
+  if(id==='imageWidth')resizeImage(o,v,imageHeight(o),ratioLocked(o),'width');
+  else if(id==='imageHeight')resizeImage(o,o.scale,v,ratioLocked(o),'height');
+  else if(id==='cropZoom')o.cropZoom=clamp(v,1,4);else o[id]=clamp(v,0,1);
+  bounded(o);syncImageControls(o);draw();$('undo').disabled=false;$('redo').disabled=true;
+ });
+ const finish=()=>{if(pending){pending=false;render()}};
+ el.addEventListener('change',finish);el.addEventListener('blur',finish);
 }
 $('center').onclick=()=>{if(active())transact(()=>{active().x=.5;active().y=.5;bounded(active())})};
 $('flip').onclick=()=>{if(active())transact(()=>active().flip=!active().flip)};
@@ -253,10 +353,57 @@ $('up').onclick=()=>moveLayer(1);$('down').onclick=()=>moveLayer(-1);
 $('togglePreview').onclick=()=>{preview=!preview;render()};
 $('zoomIn').onclick=()=>{zoom=clamp(Math.round((zoom+.2)*10)/10,.8,1.6);render()};$('zoomOut').onclick=()=>{zoom=clamp(Math.round((zoom-.2)*10)/10,.8,1.6);render()};
 function pointer(e){const r=canvas.getBoundingClientRect();return {x:((e.clientX-r.left)/r.width*600-300)/zoom+300,y:((e.clientY-r.top)/r.height*600-300)/zoom+300}}
-function hit(o,p,a){const dx=p.x-(a.x+o.x*a.w),dy=p.y-(a.y+o.y*a.h),r=-o.rotation*Math.PI/180,x=dx*Math.cos(r)-dy*Math.sin(r),y=dx*Math.sin(r)+dy*Math.cos(r),d=dims(ctx,o,a);return {inside:Math.abs(x)<=d.w/2+5&&Math.abs(y)<=d.h/2+5,corner:Math.abs(Math.abs(x)-d.w/2-3)<10&&Math.abs(Math.abs(y)-d.h/2-3)<10}}
-canvas.onpointerdown=e=>{if(preview)return;const p=pointer(e),a=area();let o=active(),resize=o&&hit(o,p,a).corner;if(!resize)o=[...current()].reverse().find(item=>hit(item,p,a).inside);state.selected=o?o.id:null;render();if(!o)return;canvas.setPointerCapture(e.pointerId);checkpoint();drag={id:o.id,resize,start:p,x:o.x,y:o.y,scale:o.scale,center:{x:a.x+o.x*a.w,y:a.y+o.y*a.h}};e.preventDefault()};
-canvas.onpointermove=e=>{if(!drag)return;const o=current().find(v=>v.id===drag.id);if(!o)return;const p=pointer(e),a=area();if(drag.resize){const initial=Math.hypot(drag.start.x-drag.center.x,drag.start.y-drag.center.y)||1;const next=Math.hypot(p.x-drag.center.x,p.y-drag.center.y);o.scale=clamp(drag.scale*next/initial,MIN_SCALE,1)}else{o.x=drag.x+(p.x-drag.start.x)/a.w;o.y=drag.y+(p.y-drag.start.y)/a.h}bounded(o);draw()};
-function finishDrag(){if(drag){drag=null;render()}}canvas.onpointerup=finishDrag;canvas.onpointercancel=finishDrag;canvas.onlostpointercapture=finishDrag;
+// Handles are measured in screen pixels so touch/zoom remain predictable.
+function handleUnit(){return LOGICAL_SIZE/(displayMetrics().css*zoom)}
+function selectionBox(o,w,h,unit){return o.type==='image'?{x:Math.max(w/2,16*unit),y:Math.max(h/2,16*unit)}:{x:w/2,y:h/2}}
+function localPoint(o,p,a){
+ const dx=p.x-(a.x+o.x*a.w),dy=p.y-(a.y+o.y*a.h),r=-o.rotation*Math.PI/180;
+ return {x:dx*Math.cos(r)-dy*Math.sin(r),y:dx*Math.sin(r)+dy*Math.cos(r)}
+}
+function hit(o,p,a){
+ const {x,y}=localPoint(o,p,a),d=dims(ctx,o,a),unit=handleUnit(),radius=10*unit;
+ const box=selectionBox(o,d.w,d.h,unit),points=o.type==='image'?IMAGE_HANDLES:IMAGE_HANDLES.filter(([hx,hy])=>hx&&hy);
+ let handle=null,nearest=Infinity;
+ for(const [hx,hy] of points){const distance=Math.hypot(x-hx*box.x,y-hy*box.y);if(distance<radius&&distance<nearest){nearest=distance;handle=[hx,hy]}}
+ return {inside:Math.abs(x)<=box.x+5*unit&&Math.abs(y)<=box.y+5*unit,handle}
+}
+function resizeFromHandle(o,p,a,shift){
+ const [hx,hy]=drag.handle,r=drag.rotation*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),dx=p.x-drag.start.x,dy=p.y-drag.start.y;
+ const lx=dx*c+dy*sn,ly=-dx*sn+dy*c;
+ if(o.type==='image'){
+  // Calculate from the original drag state, not incrementally; preserve the fixed opposite edge.
+  o.scale=drag.width/a.w;o.heightScale=drag.height/a.h;
+  let w=(drag.width+hx*lx)/a.w,h=(drag.height+hy*ly)/a.h;
+  const axis=hx&&hy?'both':hx?'width':'height';
+  if(o.imageShape==='circle'&&axis==='both'){const size=(w+h)/2;w=h=size}
+  resizeImage(o,w,h,ratioLocked(o)||shift,axis);
+  const dw=o.scale*a.w-drag.width,dh=imageHeight(o)*a.h-drag.height,mx=hx*dw/2,my=hy*dh/2;
+  o.x=(drag.center.x+mx*c-my*sn-a.x)/a.w;o.y=(drag.center.y+mx*sn+my*c-a.y)/a.h;
+ }else{
+  const initial=Math.hypot(drag.start.x-drag.center.x,drag.start.y-drag.center.y)||1;
+  const next=Math.hypot(p.x-drag.center.x,p.y-drag.center.y);o.scale=clamp(drag.scale*next/initial,MIN_SCALE,1);
+ }
+}
+canvas.onpointerdown=e=>{
+ if(preview||drag)return;const p=pointer(e),a=area();let o=active(),handle=o&&hit(o,p,a).handle;
+ if(!handle)o=[...current()].reverse().find(item=>hit(item,p,a).inside);
+ state.selected=o?o.id:null;render();if(!o)return;
+ canvas.setPointerCapture(e.pointerId);checkpoint();const {w,h}=dims(ctx,o,a);
+ drag={id:o.id,pointerId:e.pointerId,handle,start:p,x:o.x,y:o.y,scale:o.scale,width:w,height:h,rotation:o.rotation,center:{x:a.x+o.x*a.w,y:a.y+o.y*a.h}};
+ e.preventDefault()
+};
+canvas.onpointermove=e=>{
+ const p=pointer(e),a=area();
+ if(!drag){
+  if(canvas.style){const o=active(),h=o&&hit(o,p,a);canvas.style.cursor=preview?'default':h?.handle?(h.handle[0]&&h.handle[1]?(h.handle[0]===h.handle[1]?'nwse-resize':'nesw-resize'):h.handle[0]?'ew-resize':'ns-resize'):h?.inside?'move':'default'}
+  return
+ }
+ if(e.pointerId!==drag.pointerId)return;const o=current().find(v=>v.id===drag.id);if(!o)return;
+ if(drag.handle)resizeFromHandle(o,p,a,e.shiftKey);else{o.x=drag.x+(p.x-drag.start.x)/a.w;o.y=drag.y+(p.y-drag.start.y)/a.h}
+ bounded(o);syncImageControls(o);draw()
+};
+function finishDrag(e){if(drag&&(!e||e.pointerId===drag.pointerId)){drag=null;render()}}
+canvas.onpointerup=finishDrag;canvas.onpointercancel=finishDrag;canvas.onlostpointercapture=finishDrag;
 canvas.addEventListener('keydown',e=>{const o=active();if(!o)return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove();return}const movement={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(movement){e.preventDefault();const step=e.shiftKey?.05:.005;transact(()=>{o.x+=movement[0]*step;o.y+=movement[1]*step;bounded(o)})}});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
 function showPalette(template){$('motifTitle').textContent=template?tr('Text- und Motivvorlagen'):tr('Eigene Motivbibliothek');$('motifButtons').replaceChildren();
@@ -278,7 +425,12 @@ function sanitizeProject(raw){
  for(const side of Object.keys(valid.objects)){if(!Array.isArray(s.objects?.[side])||s.objects[side].length>100)throw Error('Ungültige Ebenen.');for(const o of s.objects[side]){if(!o||!['text','image','shape'].includes(o.type))throw Error('Ungültiges Motiv.');
  const n=(v,f,min,max)=>Number.isFinite(v)?clamp(v,min,max):f;const obj={id:uid(),type:o.type,x:n(o.x,.5,0,1),y:n(o.y,.5,0,1),scale:n(o.scale,.6,s.layout===FREE_LAYOUT?MIN_SCALE:.08,1),rotation:n(o.rotation,0,-180,180),opacity:n(o.opacity,1,.1,1),flip:!!o.flip,color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#ffffff',text:String(o.text||'').slice(0,160),font:fonts.includes(o.font)?o.font:'Arial',weight:styleOptions.includes(o.weight)?o.weight:'normal'};
  if(o.type==='shape'){if(!Object.hasOwn(shapeNames,o.shape))throw Error('Ungültiges Symbol.');obj.shape=o.shape}
- if(o.type==='image'){if(typeof o.src!=='string'||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.src)||o.src.length>17000000)throw Error('Ungültige Bilddatei.');obj.src=o.src;obj.name=String(o.name||'Bild').slice(0,120);obj.aspect=n(o.aspect,1,.01,100);obj.pixelWidth=n(o.pixelWidth,0,0,50000);obj.pixelHeight=n(o.pixelHeight,0,0,50000)}
+ if(o.type==='image'){if(typeof o.src!=='string'||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.src)||o.src.length>17000000)throw Error('Ungültige Bilddatei.');obj.src=o.src;obj.name=String(o.name||'Bild').slice(0,120);obj.aspect=n(o.aspect,1,.001,1000);obj.pixelWidth=n(o.pixelWidth,0,0,50000);obj.pixelHeight=n(o.pixelHeight,0,0,50000);
+  if(o.heightScale!=null)obj.heightScale=n(o.heightScale,obj.scale,MIN_SCALE,1);
+  if(IMAGE_SHAPES.includes(o.imageShape))obj.imageShape=o.imageShape;
+  if(IMAGE_FITS.includes(o.imageFit))obj.imageFit=o.imageFit;
+  if(o.cropX!=null)obj.cropX=n(o.cropX,.5,0,1);if(o.cropY!=null)obj.cropY=n(o.cropY,.5,0,1);
+  if(o.cropZoom!=null)obj.cropZoom=n(o.cropZoom,1,1,4);if(o.lockRatio===true)obj.lockRatio=true}
  if(s.layout!==FREE_LAYOUT)migrateObject(obj,side,s.product);bounded(obj);valid.objects[side].push(obj)}}return valid;
 }
 $('projectInput').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>50000000)throw Error('Projektdatei zu groß.');const next=sanitizeProject(JSON.parse(await f.text()));for(const o of Object.values(next.objects).flat().filter(o=>o.type==='image')){const im=await decode(o.src);if(im.naturalWidth*im.naturalHeight>50000000)throw Error('Bild zu groß.');o.aspect=im.naturalWidth/im.naturalHeight;o.pixelWidth=im.naturalWidth;o.pixelHeight=im.naturalHeight;imgCache.set(o.src,im)}transact(()=>{state=next;preview=false;zoom=1});notify('Projekt geöffnet.')}catch(err){notify(tr('Projekt nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}};
@@ -300,6 +452,6 @@ if(typeof window!=='undefined'){
  window.addEventListener('resize',()=>draw());
 }
 </script>
-<script src="studio-commerce.js?v=quote1"></script>
+<script src="studio-commerce.js?v=image2"></script>
 </body></html>
 

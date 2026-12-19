@@ -78,11 +78,11 @@ test('direct enquiry email: fixed recipient, customer reply address, complete or
   await new Promise(r=>app.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.address().port+'/api/studio/';
   const call=async(body,headers={})=>{const res=await fetch(base+'quotes',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,'X-MJ-Quote':'1',...headers},body:JSON.stringify(body)});return [res.status,await res.json()]};
   const q=sample();q.customer.phone='0123456';q.customer.company='Beispiel GmbH';q.customer.note='Bitte bis Freitag';q.customer.recipient='evil@example.invalid';
-  const original='data:image/png;base64,iVBORw0KGgo=';q.items[0].objects.back=[{type:'image',src:original,name:'Logo.png',aspect:1,pixelWidth:100,pixelHeight:100,x:.5,y:.5,scale:.5,rotation:0,opacity:1}];
+  const original='data:image/png;base64,iVBORw0KGgo=';q.items[0].objects.back=[{type:'image',src:original,name:'Logo.png',aspect:1,pixelWidth:100,pixelHeight:100,x:.5,y:.5,scale:.5,heightScale:.3,imageShape:'triangle',imageFit:'cover',cropX:.7,cropY:.5,cropZoom:2,rotation:0,opacity:1}];
   assert.equal((await call(q,{Origin:'https://wrong.invalid'}))[0],403);
   const [status,out]=await call(q);assert.equal(status,201);assert.equal(out.emailSent,true);assert.equal(mails.length,1);
   const mail=mails[0];assert.equal(mail.to.address,'info@mj-print.de');assert.equal(mail.replyTo.address,q.customer.email);assert.match(mail.text,/Beispiel GmbH/);assert.match(mail.text,/0123456/);assert.match(mail.text,/Bitte bis Freitag/);assert.match(mail.text,/T-Shirt.*Schwarz.*2 Stück/);assert.match(mail.text,/Hinten/);assert.equal(mail.attachments.length,2);
-  assert.equal(JSON.parse(mail.attachments[0].content).items[0].objects.back[0].src,original);assert.equal(mail.attachments[1].content.toString('base64'),jpeg.split(',')[1]);
+  const savedImage=JSON.parse(mail.attachments[0].content).items[0].objects.back[0];assert.equal(savedImage.src,original);assert.equal(savedImage.heightScale,.3);assert.equal(savedImage.imageShape,'triangle');assert.equal(savedImage.cropX,.7);assert.equal(savedImage.cropZoom,2);assert.equal(mail.attachments[1].content.toString('base64'),jpeg.split(',')[1]);
   assert.equal((await call(q))[0],200);assert.equal(mails.length,1);
   assert.equal((await call({...q,customer:{...q.customer,name:'Anders'}}))[0],409);
   const invalid=sample();invalid.previews=['data:image/jpeg;base64,abcd'];assert.equal((await call(invalid))[0],400);
@@ -91,4 +91,14 @@ test('direct enquiry email: fixed recipient, customer reply address, complete or
   assert.equal((await call(bad))[0],502);assert.equal(mails.length,2);
   const list=await fetch(base+'admin/list',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json());assert.equal(list.quotes.find(r=>r.reference===badOut.reference).emailStatus,'failed');assert.equal(list.quotes.find(r=>r.reference===out.reference).emailStatus,'sent');
  }finally{if(app.listening)await new Promise(r=>app.close(r));await fs.rm(data,{recursive:true,force:true})}
+});
+test('image edit metadata survives quote validation and original image remains unchanged',()=>{
+ const raw=sample();raw.items[0].layout='free-v1';
+ const image={type:'image',src:'data:image/png;base64,iVBORw0KGgo=',name:'logo.png',aspect:2,pixelWidth:1600,pixelHeight:800,x:.5,y:.5,scale:.4,heightScale:.28,rotation:22,opacity:.8,flip:true,imageShape:'triangle',imageFit:'cover',cropX:.7,cropY:.2,cropZoom:2,lockRatio:true};
+ raw.items[0].objects.front=[image];const o=validateQuote(raw).items[0].objects.front[0];
+ for(const key of ['src','scale','heightScale','imageShape','imageFit','cropX','cropY','cropZoom','lockRatio','rotation','flip'])assert.equal(o[key],image[key]);
+ for(const [key,value] of [['heightScale',0],['heightScale',2],['imageShape','unknown'],['imageFit','bad'],['cropX',2],['cropY',-1],['cropZoom',5],['lockRatio','true'],['imageShape','circle']]){
+  raw.items[0].objects.front=[{...image,[key]:value}];assert.throws(()=>validateQuote(raw),undefined,key);
+ }
+ raw.items[0].objects.front=[{...image,imageShape:'circle',heightScale:.4}];assert.equal(validateQuote(raw).items[0].objects.front[0].imageShape,'circle');
 });

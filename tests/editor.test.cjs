@@ -25,13 +25,13 @@ setTimeout(async()=>{try {
  if(serverTest){
   const logo=createCanvas(1600,800);logo.getContext('2d').fillStyle='#f00';logo.getContext('2d').fillRect(0,0,1600,800);
   const src=logo.toDataURL('image/png');context.testSrc=src;context.testImage=await run('decode(testSrc)');
-  run("imgCache.set(testSrc,testImage);addObject({type:'image',src:testSrc,name:'Logo.png',aspect:2,pixelWidth:1600,pixelHeight:800});selectView('back');addObject({type:'text',text:'BACK'});selectView('left');addObject({type:'shape',shape:'star'});$('request').onclick()");
+  run("imgCache.set(testSrc,testImage);addObject({type:'image',src:testSrc,name:'Logo.png',aspect:2,pixelWidth:1600,pixelHeight:800});resizeImage(active(),.48,.29,false);setImageShape(active(),'triangle');active().cropX=.8;active().cropZoom=2;selectView('back');addObject({type:'text',text:'BACK'});selectView('left');addObject({type:'shape',shape:'star'});$('request').onclick()");
   assert.equal(elements.get('cartCount').textContent,'0');assert.equal(elements.get('checkoutFields').disabled,false);
   run("$('buyerName').value='Beispiel';$('buyerEmail').value='kunde@example.invalid';$('buyerPhone').value='0123456';$('delivery').value='pickup';$('requestConsent').checked=true");
   await elements.get('checkoutForm').onsubmit({preventDefault(){}});
   assert.equal(requests.length,1);const {body,options}=requests[0];
   assert.equal(options.headers['X-MJ-Quote'],'1');assert.equal(body.customer.name,'Beispiel');assert.equal(body.customer.phone,'0123456');
-  assert.equal(body.items.length,1);assert.equal(body.items[0].objects.front[0].src,src);assert.equal(body.items[0].objects.back[0].text,'BACK');assert.equal(body.items[0].objects.left.length,1);
+  assert.equal(body.items.length,1);assert.equal(body.items[0].objects.front[0].src,src);assert.equal(body.items[0].objects.front[0].scale,.48);assert.equal(body.items[0].objects.front[0].heightScale,.29);assert.equal(body.items[0].objects.front[0].imageShape,'triangle');assert.equal(body.items[0].objects.front[0].cropX,.8);assert.equal(body.items[0].objects.front[0].cropZoom,2);assert.equal(body.items[0].objects.back[0].text,'BACK');assert.equal(body.items[0].objects.left.length,1);
   assert.match(body.previews[0],/^data:image\/jpeg;base64,/);context.testPreview=body.previews[0];const pic=await run('decode(testPreview)');assert.equal(pic.width,1200);assert.equal(pic.height,1248);
   assert.match(elements.get('checkoutStatus').textContent,/MJ-TEST1234/);assert.equal(elements.get('checkoutForm').hidden,true);
   console.log('PASS: direct enquiry, actual four-view JPEG, full-resolution original, optional phone, customer data and confirmed mail response.');return
@@ -118,6 +118,51 @@ setTimeout(async()=>{try {
  delete context.window;mainCanvas.width=mainCanvas.height=600;
  context.initial=initial;run('restore(initial);zoom=1;preview=false;history=[];future=[]');
  console.log('PASS: full-resolution upload, high-DPI zoom, quality warning, and lossless repeated resize.');
+ // Free image resizing: every handle moves its own edge while the opposite edge stays fixed.
+ context.originalSrc=originalSrc;
+ run("addObject({type:'image',src:originalSrc,aspect:2,pixelWidth:1600,pixelHeight:800});active().x=.5;active().y=.5;active().scale=.4;active().heightScale=.3;active().rotation=0;render()");
+ const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
+ const frame=run('area()');
+ for(const [hx,hy] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){
+  run("active().x=.5;active().y=.5;active().scale=.4;active().heightScale=.3;active().rotation=0;active().imageShape='rect';active().lockRatio=false;render()");
+  const cx=frame.x+frame.w*.5,cy=frame.y+frame.h*.5,sw=.4*frame.w,sh=.3*frame.h;
+  const e={clientX:cx+hx*sw/2,clientY:cy+hy*sh/2,pointerId:1,preventDefault(){}};
+  mainCanvas.onpointerdown(e);mainCanvas.onpointermove({...e,clientX:e.clientX+hx*30,clientY:e.clientY+hy*24});mainCanvas.onpointerup();
+  const o=run('active()');
+  approx(o.scale,.4+(hx?30/frame.w:0));approx(o.heightScale,.3+(hy?24/frame.h:0));
+  approx(o.x,.5+hx*15/frame.w);approx(o.y,.5+hy*12/frame.h);
+  if(hx)approx(frame.x+o.x*frame.w-hx*o.scale*frame.w/2,cx-hx*sw/2);
+  if(hy)approx(frame.y+o.y*frame.h-hy*o.heightScale*frame.h/2,cy-hy*sh/2);
+ }
+ // Rotation-aware right edge grab changes local width, not height.
+ run("active().x=.5;active().y=.5;active().scale=.4;active().heightScale=.3;active().rotation=90;render()");
+ const xc=frame.x+frame.w/2,yc=frame.y+frame.h/2;
+ const rotated={clientX:xc,clientY:yc+.4*frame.w/2,pointerId:1,preventDefault(){}};
+ mainCanvas.onpointerdown(rotated);mainCanvas.onpointermove({...rotated,clientY:rotated.clientY+32});mainCanvas.onpointerup();
+ approx(run('active().scale'),.4+32/frame.w);approx(run('active().heightScale'),.3);approx(run('active().y'),.5+16/frame.h);
+ // Aspect lock and crop modes. Changing aspect, mask and crop never replaces original pixels.
+ run("active().rotation=0;active().x=.5;active().y=.5;active().scale=.4;active().heightScale=.2;active().lockRatio=true;resizeImage(active(),.6,.2,true,'width');render()");
+ approx(run('active().heightScale'),.3);assert.equal(run('active().src'),originalSrc);
+ run("active().lockRatio=false;resizeImage(active(),.4,.4,false);active().imageShape='rect';active().imageFit='stretch';render()");
+ const maskCanvas=createCanvas(600,600);context.maskCanvas=maskCanvas;
+ function alphaAt(x,y){return maskCanvas.getContext('2d').getImageData(x,y,1,1).data[3]}
+ const centerX=Math.round(xc),centerY=Math.round(yc);
+ for(const form of ['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart']){
+  context.form=form;run("active().imageShape=form;active().imageFit='cover';maskCanvas.getContext('2d').clearRect(0,0,600,600);drawObject(maskCanvas.getContext('2d'),active(),area())");
+  assert.ok(alphaAt(centerX,centerY)>200,form+' centre should be opaque');
+  const corner=alphaAt(Math.round(xc-.4*frame.w/2+3),Math.round(yc-.4*frame.h/2+3));
+  assert.equal(corner>180,form==='rect',form+' clips its corners');
+ }
+ run("active().imageShape='rect';setImageShape(active(),'circle');resizeImage(active(),.8,.4,false,'height');render()");approx(run('active().scale'),run('active().heightScale'));assert.equal(elements.get('imageLock').disabled,true);
+ run("active().imageShape='triangle';active().imageFit='cover';active().cropX=.8;active().cropY=.2;active().cropZoom=2;active().lockRatio=true;active().heightScale=.33;render()");
+ const saved=run("sanitizeProject({format:'mj-print-studio-v1',state:JSON.parse(snapshot())})").objects.front[0];
+ assert.equal(saved.src,originalSrc);assert.equal(saved.heightScale,.33);assert.equal(saved.imageShape,'triangle');assert.equal(saved.imageFit,'cover');assert.equal(saved.cropX,.8);assert.equal(saved.cropY,.2);assert.equal(saved.cropZoom,2);assert.equal(saved.lockRatio,true);
+ const crop=run('imageGeometry(active(),200,200,1600,800)');approx(crop.sw,400);approx(crop.sh,400);approx(crop.sx,960);approx(crop.sy,80);
+ run("$('resetImage').onclick()");assert.equal(run("active().imageShape||'rect'"),'rect');assert.equal(run('active().heightScale'),undefined);approx(run('imageHeight(active())'),run('active().scale/2'));assert.equal(run('active().src'),originalSrc);
+ run('undo()');assert.equal(run('active().imageShape'),'triangle');run('redo()');assert.equal(run('active().imageShape'),undefined);
+ context.initial=initial;run('restore(initial);zoom=1;preview=false;history=[];future=[]');
+ console.log('PASS: all eight anchored image handles, rotated resizing, locked aspect ratio, nine non-destructive masks, original pixels, project round-trip and undo/reset.');
+
 
  run("addObject({type:'text',text:'M&J PRINT',font:'Georgia',color:'#e4c15e'})");assert.equal(run('current().length'),1);run("updateField('rotation',25)");assert.equal(run('active().rotation'),25);run("$('duplicate').onclick()");assert.equal(run('current().length'),2);run("remove()");assert.equal(run('current().length'),1);run('undo()');assert.equal(run('current().length'),2);run('redo()');assert.equal(run('current().length'),1);run("selectView('back');addObject({type:'shape',shape:'star'})");assert.equal(run('current().length'),1);run("state.qty.M=3;render()");assert.match(elements.get('price').textContent,/53,85/);run("state.color=1;selectView('front')");assert.equal(run('current().length'),1);const encoded=run("JSON.stringify({format:'mj-print-studio-v1',state})");context.encoded=encoded;run("state=sanitizeProject(JSON.parse(encoded));render()");assert.equal(run('state.objects.back.length'),1);assert.throws(()=>run("sanitizeProject({format:'bad'})"));
  run("state.color=0;state.view='front';state.selected=current()[0].id;draw()");assert.ok(mainCanvas.toBuffer('image/png').length>1000);

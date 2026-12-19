@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.MJ_CHROMIUM?{executablePath:process.env.MJ_CHROMIUM}:{})});
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
@@ -17,7 +17,11 @@ const path=require('node:path');
   await page.locator('#viewButtons').getByText('Linke Seite').click();await page.locator('#imageInput').setInputFiles(path.resolve(__dirname,'../docs/logo-neu.webp'));await page.waitForFunction(()=>current().length===1);
   // The actual uploaded image must remain the original after changing its size.
   const before=await page.evaluate(()=>({src:active().src,w:active().pixelWidth,h:active().pixelHeight}));
-  for(const size of ['0.1','0.8','0.2','0.4'])await page.locator('#scale').fill(size);
+  for(const size of ['0.1','0.8','0.2','0.4'])await page.locator('#imageWidth').fill(size);
+  await page.locator('#imageHeight').fill('0.25');assert.ok(Math.abs(await page.evaluate(()=>active().heightScale)-.25)<.001);
+  await page.locator('#imageShape').selectOption('circle');assert.equal(await page.evaluate(()=>active().heightScale===active().scale),true);
+  await page.locator('#imageShape').selectOption('triangle');await page.locator('#imageFit').selectOption('cover');await page.locator('#cropZoom').fill('2');await page.locator('#cropX').fill('0.8');
+  assert.equal(await page.evaluate(()=>active().imageShape),'triangle');
   await page.locator('#zoomIn').click();await page.locator('#zoomIn').click();
   assert.deepEqual(await page.evaluate(()=>({src:active().src,w:active().pixelWidth,h:active().pixelHeight})),before);
   assert.equal(await page.evaluate(()=>canvas.width>=canvas.getBoundingClientRect().width*2 && artworkCanvas.width===canvas.width),true);
