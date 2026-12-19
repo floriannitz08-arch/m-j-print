@@ -9,7 +9,7 @@ const elements=new Map();for(const id of source.matchAll(/\bid="([^"]+)"/g))elem
 const mainCanvas=createCanvas(600,600);mainCanvas.getBoundingClientRect=()=>({left:0,top:0,width:600,height:600});mainCanvas.addEventListener=()=>{};mainCanvas.setPointerCapture=()=>{};elements.set('canvas',mainCanvas);
 const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?createCanvas(512,512):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
 const oldAppend=El.prototype.append;El.prototype.append=function(...x){oldAppend.apply(this,x);for(const item of x)if(item.id)elements.set(item.id,item)};
-class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value):value}get src(){return super.src}}
+class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value.split('?')[0]):value}get src(){return super.src}}
 const requests=[];
 const serverTest=process.env.MJ_SERVER==='1';
 const context=vm.createContext({crypto:require('node:crypto').webcrypto,fetch:async(url,options)=>{
@@ -23,6 +23,17 @@ setTimeout(async()=>{try {
  for(let t=0;t<100 && run('garments.filter(Boolean).length+rearGarments.filter(Boolean).length+sideGarments.filter(Boolean).length')<18;t++)await new Promise(r=>setTimeout(r,100));
  assert.equal(elements.get('swatches').children.length,5);assert.deepEqual(Array.from(run('STANDARD_COLORS')),[0,1,7,9,5]);
  assert.equal(run('state.product'),process.env.MJ_EXPECT_PRODUCT?Number(process.env.MJ_EXPECT_PRODUCT):1);assert.equal(run('garments.filter(Boolean).length'),6);assert.equal(run('rearGarments.filter(Boolean).length'),6);assert.equal(run('sideGarments.filter(Boolean).length'),6);
+ // The first product requests exactly one detailed texture. The page never downloads all 18.
+ for(let t=0;t<100 && !run('getDetailImage(state.product,state.view)');t++)await new Promise(r=>setTimeout(r,25));
+ assert.equal(run('getDetailImage(state.product,state.view)?.naturalWidth'),1536);
+ assert.equal(run('detailedGarment(state.product,state.color,state.view).garment.width'),1536);
+ assert.equal(run('detailImages.size'),1);
+ assert.equal(run('tinted(state.product,state.color,state.view).width'),512,'original print silhouette remains unchanged');
+ const detailFrame=run('detailedGarment(state.product,state.color,state.view)');
+ run('setCamera(4.8,300,300);draw()');
+ assert.equal(run('detailedGarment(state.product,state.color,state.view)'),detailFrame,'zoom reuses the quality texture without resampling the original');
+ run('resetView();render()');
+ console.log('PASS: 1536px on-demand texture loads, unchanged print mask and cached 480% zoom.');
  if(serverTest){
   const logo=createCanvas(1600,800);logo.getContext('2d').fillStyle='#f00';logo.getContext('2d').fillRect(0,0,1600,800);
   const src=logo.toDataURL('image/png');context.testSrc=src;context.testImage=await run('decode(testSrc)');
@@ -71,6 +82,23 @@ setTimeout(async()=>{try {
  assert.ok(changed>100,'preview artwork follows photographed folds');
  run("state.objects.front=[];state.selected=null;history=[];future=[];preview=false;render()");
  console.log('PASS: depth lighting for all 24 garment views and 5 standard colours, bounded cache, unchanged silhouette, and unshaded print files.');
+ // Every HD asset exists, is a 1536px RGBA WebP and fits the on-demand transfer budget.
+ for(const v of ['front','back','side'])for(let p=0;p<6;p++){
+  const file=path.join(dir,'textil-detail',v+'-'+p+'.webp');assert.ok(fs.statSync(file).size<320000);
+  const image=new NativeImage();image.src=fs.readFileSync(file);
+  assert.equal(image.naturalWidth,1536);assert.equal(image.naturalHeight,1536);
+ }
+ run("selectView('left')");
+ for(let t=0;t<100&&!run('getDetailImage(state.product,state.view)');t++)await new Promise(r=>setTimeout(r,25));
+ const sideImage=run('getDetailImage(state.product,state.view)');assert.ok(sideImage);
+ run("selectView('right')");assert.equal(run('getDetailImage(state.product,state.view)'),sideImage);
+ assert.equal(run('detailedGarment(state.product,state.color,state.view).garment.width'),1536);
+ run("selectView('back')");
+ for(let t=0;t<100&&!run('getDetailImage(state.product,state.view)');t++)await new Promise(r=>setTimeout(r,25));
+ assert.ok(run('getDetailImage(state.product,state.view)'));assert.ok(run('detailImages.size')<=2);
+ run("selectView('front')");
+ for(let t=0;t<100&&!run('getDetailImage(state.product,state.view)');t++)await new Promise(r=>setTimeout(r,25));
+ console.log('PASS: all 18 HD assets, bounded lazy cache, mirrored side view.');
  // Existing geometry tests run in the full overview; dedicated zoom tests follow.
  run('autoZoom=false;resetView()');
 
