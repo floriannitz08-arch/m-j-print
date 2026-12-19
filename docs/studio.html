@@ -14,6 +14,7 @@
 
 .cart-badge{margin-left:5px;padding:1px 5px;background:#d9b65d;color:#18140a;border-radius:20px;font-size:11px;font-weight:800}.commerce-dialog{width:min(720px,calc(100% - 24px));max-height:88dvh;overflow:auto}.cart-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.cart-head button{margin:0}.cart-items{display:grid;gap:9px}.cart-item{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:center;background:#171716;border:1px solid #444139;border-radius:9px;padding:10px}.cart-item img{width:86px;height:86px;border-radius:6px;object-fit:contain;background:#e6e3db}.cart-item h3{margin:0;font-size:15px}.cart-item p{margin:3px 0;font-size:12px;color:#c5c0b4}.cart-item .price{color:var(--gold-light);font-weight:750}.cart-item .cart-actions{display:flex;flex-direction:column;gap:4px}.cart-item button{margin:0;font-size:12px;padding:6px 9px}.cart-total{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:12px;font-weight:700}.cart-total strong{font-size:22px;color:var(--gold-light)}.payment-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.payment-option{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #4d483c;border-radius:8px;cursor:pointer}.payment-option input,input[type=checkbox]{width:auto;accent-color:var(--gold)}.payment-option strong{display:block;font-size:13px}.checkout-fields{border:0;padding:0;margin:0;min-width:0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .full{grid-column:1/-1}.check-row{display:flex;gap:9px;align-items:flex-start;font-size:12px;margin:12px 0;color:#d4d0c3}.check-row input{margin-top:4px}.assist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.assist-option{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px;min-width:0}.assist-option img{width:100%;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#2c2b28 0 25%,#34332e 0 50%) 0 0/14px 14px;border-radius:6px}.assist-option span{font-size:11px}.notice-box{border:1px solid #736039;background:#292416;border-radius:8px;padding:10px;color:#f1ddab;font-size:12px}.active-edit{color:var(--gold-light);font-size:12px;margin:0 0 6px}.status-error{color:#ffb4a9}.spinner{color:#c7c0ad;font-size:12px}.cart-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cart-controls button{margin:0;font-size:12px}.cart-counter{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:540px){.cart-item{grid-template-columns:62px minmax(0,1fr);gap:8px}.cart-item img{width:62px;height:62px}.cart-item .cart-actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}.payment-options,.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.assist-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cart-total strong{font-size:18px}}
+.view-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.view-actions button{font-size:12px;padding:7px 10px}.view-actions #zoomReset{white-space:nowrap}.pan-hint{flex-basis:100%;margin:0}@media(max-width:540px){#studio.editing-motif>.workspace{order:-2}#studio.editing-motif>#motifPanel{order:-1}.view-actions{width:100%;justify-content:flex-start}.view-actions button{padding:9px 10px}}
 .image-tools{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:2px}.image-check{display:flex;align-items:center;gap:7px;color:#d6d3c9;font-size:12px}.image-check input{width:auto;margin:0;accent-color:var(--gold)}.image-tools .help{margin:0}.image-tools button{margin:0;font-size:12px}.image-size-fields input{margin:0}.image-size-fields output{white-space:nowrap}
 .preview-banner{background:#282418;color:#f5dc9a;text-align:center;padding:9px 16px;font-size:13px;border-bottom:1px solid #625533}.header-actions button{white-space:nowrap}@media(max-width:540px){.site-header{flex-wrap:wrap}.header-actions{width:100%;justify-content:flex-end}}
 </style>
@@ -24,8 +25,8 @@
 <main id="studio" class="layout" tabindex="-1">
 <aside class="panel panel-body" aria-label="Produkt konfigurieren"><p class="eyebrow">Produkt</p><h2>Dein Textil</h2><div class="product-grid" id="products"></div><div class="divider"></div><h3>Textilfarbe</h3><div id="swatches" class="swatches" aria-label="Textilfarben"></div><p class="color-name" id="colorName"></p><p class="help">Farben und Größen dienen der Gestaltung. Verfügbarkeit wird bei der Anfrage bestätigt.</p><div class="divider"></div><h3>Textilansicht</h3><div class="views" id="positions"></div><p class="help" id="positionHelp">Platziere Motive frei auf der gesamten sichtbaren Textilfläche. Außerhalb der Kontur wird das Motiv in der Vorschau abgeschnitten. Die tatsächliche Druckbarkeit wird vor dem Auftrag geprüft.</p></aside>
 <section class="panel workspace" aria-label="Designfläche"><div class="workspace-head"><div><p class="eyebrow">M&amp;J Designstudio</p><h1>Dein Motiv. Dein Style.</h1></div><div class="history"><button id="undo" aria-label="Rückgängig"><b>↶</b> Rückgängig</button><button id="redo" aria-label="Wiederholen"><b>↷</b> Wiederholen</button></div></div><div class="tools" aria-label="Gestaltungswerkzeuge"><button id="addText">＋ Text</button><button id="addImage">↑ Bild hochladen</button><button id="assistOpen">✦ Motiv-Assistent</button><button id="addShape">◇ Motive</button><button id="addTemplate">▤ Vorlagen</button><button id="togglePreview" aria-pressed="false">Vorschau</button></div>
-<div class="stage"><div class="canvas-wrap"><canvas id="canvas" width="600" height="600" tabindex="0" aria-label="Gestaltungsvorschau. Gewähltes Motiv mit Pfeiltasten verschieben, Entfernen löscht das Motiv."></canvas></div><span class="stage-note" id="stageNote">Vorne · Freie Platzierung</span><div class="zoom" aria-label="Ansicht vergrößern"><button id="zoomOut" aria-label="Verkleinern">−</button><span id="zoomLabel">100 %</span><button id="zoomIn" aria-label="Vergrößern">+</button></div></div><div class="stage-bottom"><div class="views" id="viewButtons" aria-label="Ansichten"></div><button id="downloadPreview">↓ Vorschau (PNG)</button></div></section>
-<aside class="panel panel-body" aria-label="Motiv und Anfrage"><p class="eyebrow">Gestaltung</p><h2>Motiv bearbeiten</h2><div id="empty" class="empty">Füge Text, ein eigenes Bild oder ein Motiv hinzu. Ziehe es auf der Vorschau an die gewünschte Stelle.</div>
+<div class="stage"><div class="canvas-wrap"><canvas id="canvas" width="600" height="600" tabindex="0" aria-label="Gestaltungsvorschau. Gewähltes Motiv mit Pfeiltasten verschieben, Entfernen löscht das Motiv."></canvas></div><span class="stage-note" id="stageNote">Vorne · Freie Platzierung</span><div class="zoom" aria-label="Ansicht vergrößern"><button id="zoomOut" aria-label="Verkleinern">−</button><span id="zoomLabel">100 %</span><button id="zoomIn" aria-label="Vergrößern">+</button></div></div><div class="stage-bottom"><div class="views" id="viewButtons" aria-label="Ansichten"></div><div class="view-actions"><button id="autoZoom" aria-label="Automatisch zum gewählten Motiv zoomen" aria-pressed="true">Auto-Zoom</button><button id="zoomReset" aria-label="Gesamtansicht">Gesamtansicht</button><button id="downloadPreview">↓ Vorschau (PNG)</button><p id="panHint" class="pan-hint help" hidden>Ziehe eine freie Fläche, um die Ansicht zu verschieben.</p></div></div></section>
+<aside id="motifPanel" class="panel panel-body" aria-label="Motiv und Anfrage"><p class="eyebrow">Gestaltung</p><h2>Motiv bearbeiten</h2><div id="empty" class="empty">Füge Text, ein eigenes Bild oder ein Motiv hinzu. Ziehe es auf der Vorschau an die gewünschte Stelle.</div>
 <div id="editor" hidden><div class="fields"><div class="field full" id="textField"><label class="form-label" for="textValue">Text</label><textarea id="textValue" rows="2" maxlength="160"></textarea></div><div class="field full" id="fontField"><label class="form-label" for="font">Schriftart</label><select id="font"><option value="Arial">Modern · Arial</option><option value="Georgia">Klassisch · Georgia</option><option value="Impact">Markant · Impact</option><option value="Verdana">Klar · Verdana</option><option value="Courier New">Mono · Courier New</option><option value="Trebuchet MS">Sportlich · Trebuchet</option></select></div><div class="field" id="colorField"><label class="form-label" for="ink">Motivfarbe</label><input id="ink" type="color" value="#ffffff"></div><div class="field" id="weightField"><label class="form-label" for="weight">Schriftstil</label><select id="weight"><option value="normal">Normal</option><option value="bold">Fett</option><option value="italic">Kursiv</option><option value="bold italic">Fett kursiv</option></select></div><div class="field full image-tools" id="imageTools" hidden>
 <div class="field"><label class="form-label" for="imageShape">Bildform</label><select id="imageShape"><option value="rect">Original / Rechteck</option><option value="rounded">Abgerundetes Rechteck</option><option value="circle">Kreis</option><option value="oval">Oval</option><option value="triangle">Dreieck</option><option value="diamond">Raute</option><option value="hexagon">Sechseck</option><option value="star">Stern</option><option value="heart">Herz</option></select></div>
 <div class="fields image-size-fields"><div class="field"><label class="form-label" for="imageWidth">Breite <output id="imageWidthLabel"></output></label><input id="imageWidth" type="range" min=".005" max="1" step=".005"></div><div class="field"><label class="form-label" for="imageHeight">Höhe <output id="imageHeightLabel"></output></label><input id="imageHeight" type="range" min=".005" max="1" step=".005"></div></div>
@@ -46,7 +47,7 @@
 <dialog id="assistDialog" class="commerce-dialog" aria-labelledby="assistTitle"><div class="cart-head"><h2 id="assistTitle">Motiv-Assistent</h2><button id="assistClose" aria-label="Motiv-Assistent schließen">✕</button></div><p class="muted">Erstelle kostenlos drei grafische Motivvorschläge direkt auf deinem Gerät. Der Assistent kombiniert Vorlagen, Formen, Farben und deinen Text; er ist kein generatives KI-Modell.</p><label class="form-label" for="assistText">Text oder Thema</label><input id="assistText" maxlength="60" placeholder="z. B. Team Nord, Berge oder Liebe"><div class="form-grid" style="margin-top:10px"><div><label class="form-label" for="assistStyle">Stil</label><select id="assistStyle"><option value="badge">Emblem</option><option value="minimal">Minimal</option><option value="bold">Statement</option></select></div><div><label class="form-label" for="assistColor">Farbe</label><input id="assistColor" type="color" value="#d9b65d"></div></div><button class="primary wide" id="assistGenerate">Vorschläge erstellen</button><div class="assist-grid" id="assistGallery" style="margin-top:12px"></div><p class="help">Wähle einen Vorschlag, um ihn als Bildmotiv in dein Design einzufügen.</p></dialog>
 <input class="file-input" id="cartFile" type="file" accept=".json,application/json" tabindex="-1" aria-label="Warenkorbdatei">
 <noscript><p>Bitte JavaScript aktivieren, um das Designstudio zu verwenden.</p></noscript>
-<script src="studio-i18n.js?v=image2"></script>
+<script src="studio-i18n.js?v=focus1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -71,14 +72,15 @@ const imageHeight=o=>o.heightScale??o.scale/(o.aspect||1);
 const ratioLocked=o=>o.imageShape==='circle'||o.lockRatio===true;
 const pct=v=>(Math.round(v*1000)/10).toLocaleString(studioLocale)+' %';
 let state={layout:FREE_LAYOUT,product:initialProduct,color:0,view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{M:1}};
-let zoom=1,preview=false,history=[],future=[],drag=null,mode='shape',serial=0;
+const MAX_ZOOM=5,MIN_ZOOM=.8;
+let zoom=1,viewCenter={x:300,y:300},autoZoom=true,preview=false,history=[],future=[],drag=null,mode='shape',serial=0;
 const imgCache=new Map(),garments=[],tintCache=new Map();
 const currency=n=>n.toLocaleString(studioLocale,{style:'currency',currency:'EUR'}), uid=()=>Date.now().toString(36)+'-'+(++serial).toString(36);
 const current=()=>state.objects[state.view],active=()=>current().find(o=>o.id===state.selected),snapshot=()=>JSON.stringify(state);
 function notify(message){$('status').textContent=tr(message)}
 function checkpoint(){history.push(snapshot());if(history.length>60)history.shift();future=[]}
 function transact(fn){checkpoint();fn();render()}
-function restore(str){state=JSON.parse(str);render()}
+function restore(str){const before=state;state=JSON.parse(str);if(before.view!==state.view||before.product!==state.product)resetView();if(autoZoom&&before.selected!==state.selected){if(active())focusSelection(active());else resetView()}render()}
 function undo(){if(!history.length)return;future.push(snapshot());restore(history.pop());notify('Änderung rückgängig gemacht.')}
 function redo(){if(!future.length)return;history.push(snapshot());restore(future.pop());notify('Änderung wiederhergestellt.')}
 function allowedViews(){return ['front','back','left','right']}
@@ -232,7 +234,7 @@ function draw(out=ctx,exportPreview=false){
  const a=area(),pixelScale=out.canvas.width/LOGICAL_SIZE;out.save();out.setTransform(1,0,0,1,0,0);out.clearRect(0,0,out.canvas.width,out.canvas.height);
  out.scale(out.canvas.width/LOGICAL_SIZE,out.canvas.height/LOGICAL_SIZE);smoothImages(out);
  if(exportPreview){out.fillStyle='#eeeae1';out.fillRect(0,0,600,600)}
- if(!exportPreview){out.translate(300,300);out.scale(zoom,zoom);out.translate(-300,-300)}
+ if(!exportPreview){out.translate(300,300);out.scale(zoom,zoom);out.translate(-viewCenter.x,-viewCenter.y)}
  const garment=tinted(state.product,state.color,state.view);
  if(garment){out.save();out.shadowColor='#0003';out.shadowBlur=15*pixelScale;out.shadowOffsetY=9*pixelScale;out.drawImage(garment,48,38,504,504);out.restore()}
  else{out.fillStyle='#777';out.font='15px Arial';out.textAlign='center';out.fillText(tr('Produktansicht wird geladen …'),300,300)}
@@ -254,6 +256,23 @@ function updateImageQuality(){
  const {w,h}=dims(ctx,o,area()),{css,dpr}=displayMetrics(),factor=css/LOGICAL_SIZE*dpr*zoom;
  const q=imageGeometry(o,w,h,o.pixelWidth||1,o.pixelHeight||1),low=q.sw<q.dw*factor||q.sh<q.dh*factor;
  label.textContent=(o.pixelWidth||0)+' × '+(o.pixelHeight||0)+' '+tr('Pixel · Original bleibt unverändert.')+(low?' '+tr('Für diese Vergrößerung ist das Original zu klein. Verwende ein höher aufgelöstes Bild.'):'');
+}
+function setCamera(z,x=viewCenter.x,y=viewCenter.y){
+ zoom=clamp(z,MIN_ZOOM,MAX_ZOOM);
+ const half=300/zoom;viewCenter=zoom<=1?{x:300,y:300}:{x:clamp(x,half,600-half),y:clamp(y,half,600-half)}
+}
+function resetView(){setCamera(1,300,300)}
+function focusSelection(o,keepZoom=false){
+ if(!autoZoom||!o||preview)return;
+ const a=area(),{w,h}=dims(ctx,o,a),r=o.rotation*Math.PI/180;
+ const width=Math.abs(w*Math.cos(r))+Math.abs(h*Math.sin(r)),height=Math.abs(w*Math.sin(r))+Math.abs(h*Math.cos(r));
+ // Aim for the object to occupy roughly two thirds of the screen, with room for its handles.
+ const z=keepZoom?zoom:clamp(Math.round(600*.65/Math.max(1,width,height)*10)/10,1,MAX_ZOOM);
+ setCamera(z,a.x+o.x*a.w,a.y+o.y*a.h)
+}
+function updateCameraControls(){
+ $('zoomLabel').textContent=Math.round(zoom*100)+' %';$('zoomIn').disabled=zoom>=MAX_ZOOM;$('zoomOut').disabled=zoom<=MIN_ZOOM;
+ $('autoZoom').setAttribute('aria-pressed',String(autoZoom));$('panHint').hidden=zoom<=1||preview;$('zoomReset').disabled=zoom===1&&viewCenter.x===300&&viewCenter.y===300
 }
 function bounded(o){
  // Centres stay within the garment frame; designs may still cross the silhouette.
@@ -287,9 +306,9 @@ function addObject(data){transact(()=>{
  const o={id:uid(),type:'text',text:tr('Dein Text'),font:'Arial',weight:'bold',color:state.color===1?'#202020':'#ffffff',scale:.64,rotation:0,x:.5,y:.37,opacity:1,flip:false,...data};
  // Keep sensible initial logo sizes; duplicates already use full-view coordinates.
  if(!data.id){migrateObject(o,state.view,state.product);if(o.type==='image'&&imageHeight(o)>1)o.scale=Math.max(MIN_SCALE,o.aspect||1)}
- current().push(o);state.selected=o.id;bounded(o);preview=false
+ current().push(o);state.selected=o.id;bounded(o);preview=false;focusSelection(o)
  });notify('Motiv hinzugefügt.')}
-function selectView(view){if(!allowedViews().includes(view))return;state.view=view;state.selected=null;preview=false;render()}
+function selectView(view){if(!allowedViews().includes(view))return;state.view=view;state.selected=null;preview=false;resetView();render()}
 function updateField(key,value){const o=active();if(!o)return;transact(()=>{if(key==='scale'&&o.type==='image')resizeImage(o,value,imageHeight(o),true,'width');else o[key]=value;bounded(o)})}
 function syncImageControls(o){
  const image=o?.type==='image';$('imageTools').hidden=!image;$('scaleField').hidden=image;
@@ -308,16 +327,16 @@ function render(){
  for(const id of ['positions','viewButtons']){$(id).replaceChildren();allowedViews().forEach(v=>{const b=document.createElement('button');b.textContent=labels[v];b.setAttribute('aria-pressed',String(v===state.view));b.onclick=()=>{selectView(v);const next=[...$(id).children].find(x=>x.textContent===labels[v]);next?.focus({preventScroll:true})};$(id).append(b)})}
  $('positionHelp').textContent=tr('Platziere Motive frei auf der gesamten sichtbaren Textilfläche. Außerhalb der Kontur wird das Motiv in der Vorschau abgeschnitten. Die tatsächliche Druckbarkeit wird vor dem Auftrag geprüft.');
  $('undo').disabled=!history.length;$('redo').disabled=!future.length;$('togglePreview').setAttribute('aria-pressed',String(preview));$('togglePreview').textContent=preview?tr('Bearbeiten'):tr('Vorschau');
- $('zoomLabel').textContent=Math.round(zoom*100)+' %';$('zoomIn').disabled=zoom>=1.6;$('zoomOut').disabled=zoom<=.8;
- const o=active();syncImageControls(o);$('empty').hidden=!!o;$('editor').hidden=!o;$('layerTools').hidden=!current().length;
+ updateCameraControls();
+ const o=active();$('studio').classList?.toggle('editing-motif',!!o&&!preview);syncImageControls(o);$('empty').hidden=!!o;$('editor').hidden=!o;$('layerTools').hidden=!current().length;
  if(o){const isText=o.type==='text',isImage=o.type==='image';for(const id of ['textField','fontField','weightField'])$(id).hidden=!isText;$('colorField').hidden=isImage;$('textValue').value=o.text||'';$('font').value=o.font||'Arial';$('weight').value=o.weight||'normal';$('ink').value=o.color||'#ffffff';$('scale').value=o.scale;$('rotation').value=o.rotation;$('opacity').value=o.opacity;$('scaleLabel').textContent=Math.round(o.scale*100)+' %';$('rotationLabel').textContent=o.rotation+'°';$('opacityLabel').textContent=Math.round(o.opacity*100)+' %';
 
  }
- $('layers').replaceChildren();[...current()].reverse().forEach((item,i)=>{const b=document.createElement('button');b.className='layer';b.setAttribute('aria-pressed',String(item.id===state.selected));const name=document.createElement('span');name.textContent=item.type==='text'?item.text||tr('Text'):item.type==='image'?item.name||tr('Bild'):shapeNames[item.shape];const pos=document.createElement('span');pos.textContent=(current().length-i).toString();b.append(name,pos);b.onclick=()=>{state.selected=item.id;render()};$('layers').append(b)});
+ $('layers').replaceChildren();[...current()].reverse().forEach((item,i)=>{const b=document.createElement('button');b.className='layer';b.setAttribute('aria-pressed',String(item.id===state.selected));const name=document.createElement('span');name.textContent=item.type==='text'?item.text||tr('Text'):item.type==='image'?item.name||tr('Bild'):shapeNames[item.shape];const pos=document.createElement('span');pos.textContent=(current().length-i).toString();b.append(name,pos);b.onclick=()=>{state.selected=item.id;preview=false;focusSelection(item);render()};$('layers').append(b)});
  for(const s of sizes){const input=$('qty-'+s);if(input&&document.activeElement!==input)input.value=state.qty[s]||0}
  const total=sizes.reduce((n,s)=>n+(state.qty[s]||0),0);$('count').textContent=total+' '+(studioLang==='en'&&total===1?'item':tr('Stück'));$('price').textContent=total?tr('ab')+' '+currency(total*p[1]):'–';$('request').disabled=!total;$('cartAdd').disabled=!total;draw();
 }
-products.forEach((p,i)=>{const b=document.createElement('button');b.className='product';const pic=document.createElement('span');pic.className='product-pic';pic.style.backgroundPosition=(p[2]*50)+'% '+(p[3]*100)+'%';const name=document.createElement('strong');name.textContent=p[0];const price=document.createElement('small');price.textContent=tr('ab')+' '+currency(p[1]);b.append(pic,name,price);b.onclick=()=>{if(i===state.product)return;transact(()=>{state.product=i;if(!allowedViews().includes(state.view))state.view='front';state.selected=null});notify('Textil gewechselt; deine Motive bleiben erhalten.');};$('products').append(b)});
+products.forEach((p,i)=>{const b=document.createElement('button');b.className='product';const pic=document.createElement('span');pic.className='product-pic';pic.style.backgroundPosition=(p[2]*50)+'% '+(p[3]*100)+'%';const name=document.createElement('strong');name.textContent=p[0];const price=document.createElement('small');price.textContent=tr('ab')+' '+currency(p[1]);b.append(pic,name,price);b.onclick=()=>{if(i===state.product)return;transact(()=>{state.product=i;if(!allowedViews().includes(state.view))state.view='front';state.selected=null;resetView()});notify('Textil gewechselt; deine Motive bleiben erhalten.');};$('products').append(b)});
 colors.forEach((c,i)=>{const b=document.createElement('button');b.className='swatch';b.style.setProperty('--c',c[1]);b.setAttribute('aria-label',c[0]);b.title=c[0];b.onclick=()=>{if(i!==state.color)transact(()=>{state.color=i})};$('swatches').append(b)});
 sizes.forEach(s=>{const label=document.createElement('label');label.textContent=s;const input=document.createElement('input');input.type='number';input.inputMode='numeric';input.min='0';input.max='999';input.step='1';input.id='qty-'+s;input.setAttribute('aria-label',tr('Menge Größe')+' '+s);input.value=state.qty[s]||0;input.onchange=()=>{const n=clamp(Math.floor(Number(input.value)||0),0,999);input.value=n;transact(()=>{state.qty[s]=n})};label.append(input);$('sizes').append(label)});
 $('undo').onclick=undo;$('redo').onclick=redo;$('addText').onclick=()=>addObject({type:'text'});$('addImage').onclick=()=>$('imageInput').click();
@@ -343,16 +362,24 @@ for(const id of ['imageWidth','imageHeight','cropX','cropY','cropZoom']){
  const finish=()=>{if(pending){pending=false;render()}};
  el.addEventListener('change',finish);el.addEventListener('blur',finish);
 }
-$('center').onclick=()=>{if(active())transact(()=>{active().x=.5;active().y=.5;bounded(active())})};
+$('center').onclick=()=>{if(active())transact(()=>{active().x=.5;active().y=.5;bounded(active());focusSelection(active(),true)})};
 $('flip').onclick=()=>{if(active())transact(()=>active().flip=!active().flip)};
 $('duplicate').onclick=()=>{let o=active();if(o)addObject({...o,id:uid(),x:clamp(o.x+.06,0,1),y:clamp(o.y+.06,0,1)})};
-function remove(){if(active())transact(()=>{state.objects[state.view]=current().filter(o=>o.id!==state.selected);state.selected=null})}
+function remove(){if(active())transact(()=>{state.objects[state.view]=current().filter(o=>o.id!==state.selected);state.selected=null;if(autoZoom)resetView()})}
 $('delete').onclick=remove;
 function moveLayer(delta){let i=current().findIndex(o=>o.id===state.selected),j=i+delta;if(i<0||j<0||j>=current().length)return;transact(()=>{const arr=current();[arr[i],arr[j]]=[arr[j],arr[i]]})}
 $('up').onclick=()=>moveLayer(1);$('down').onclick=()=>moveLayer(-1);
-$('togglePreview').onclick=()=>{preview=!preview;render()};
-$('zoomIn').onclick=()=>{zoom=clamp(Math.round((zoom+.2)*10)/10,.8,1.6);render()};$('zoomOut').onclick=()=>{zoom=clamp(Math.round((zoom-.2)*10)/10,.8,1.6);render()};
-function pointer(e){const r=canvas.getBoundingClientRect();return {x:((e.clientX-r.left)/r.width*600-300)/zoom+300,y:((e.clientY-r.top)/r.height*600-300)/zoom+300}}
+$('togglePreview').onclick=()=>{preview=!preview;if(preview)resetView();else focusSelection(active());render()};
+$('autoZoom').onclick=()=>{autoZoom=!autoZoom;if(autoZoom)focusSelection(active());render()};
+$('zoomReset').onclick=()=>{resetView();render()};
+$('zoomIn').onclick=()=>{
+ const o=active(),a=area(),x=zoom<=1&&o?a.x+o.x*a.w:viewCenter.x,y=zoom<=1&&o?a.y+o.y*a.h:viewCenter.y;
+ setCamera(Math.round(zoom*1.25*10)/10,x,y);render()
+};
+$('zoomOut').onclick=()=>{setCamera(Math.round(zoom/1.25*10)/10);render()};
+function pointerScreen(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*600,y:(e.clientY-r.top)/r.height*600}}
+function pointer(e){const p=pointerScreen(e);return {x:(p.x-300)/zoom+viewCenter.x,y:(p.y-300)/zoom+viewCenter.y}}
+
 // Handles are measured in screen pixels so touch/zoom remain predictable.
 function handleUnit(){return LOGICAL_SIZE/(displayMetrics().css*zoom)}
 function selectionBox(o,w,h,unit){return o.type==='image'?{x:Math.max(w/2,16*unit),y:Math.max(h/2,16*unit)}:{x:w/2,y:h/2}}
@@ -387,24 +414,42 @@ function resizeFromHandle(o,p,a,shift){
 canvas.onpointerdown=e=>{
  if(preview||drag)return;const p=pointer(e),a=area();let o=active(),handle=o&&hit(o,p,a).handle;
  if(!handle)o=[...current()].reverse().find(item=>hit(item,p,a).inside);
- state.selected=o?o.id:null;render();if(!o)return;
- canvas.setPointerCapture(e.pointerId);checkpoint();const {w,h}=dims(ctx,o,a);
- drag={id:o.id,pointerId:e.pointerId,handle,start:p,x:o.x,y:o.y,scale:o.scale,width:w,height:h,rotation:o.rotation,center:{x:a.x+o.x*a.w,y:a.y+o.y*a.h}};
+ const selectedBefore=state.selected;
+ if(!o){
+  if(zoom>1){canvas.setPointerCapture(e.pointerId);drag={kind:'pan',pointerId:e.pointerId,startScreen:pointerScreen(e),camera:{...viewCenter},moved:false};e.preventDefault();return}
+  state.selected=null;render();return
+ }
+ state.selected=o.id;render();canvas.setPointerCapture(e.pointerId);checkpoint();const {w,h}=dims(ctx,o,a);
+ drag={kind:'motif',id:o.id,selectedBefore,pointerId:e.pointerId,handle,start:p,startScreen:pointerScreen(e),moved:false,x:o.x,y:o.y,scale:o.scale,width:w,height:h,rotation:o.rotation,center:{x:a.x+o.x*a.w,y:a.y+o.y*a.h}};
  e.preventDefault()
 };
 canvas.onpointermove=e=>{
  const p=pointer(e),a=area();
  if(!drag){
-  if(canvas.style){const o=active(),h=o&&hit(o,p,a);canvas.style.cursor=preview?'default':h?.handle?(h.handle[0]&&h.handle[1]?(h.handle[0]===h.handle[1]?'nwse-resize':'nesw-resize'):h.handle[0]?'ew-resize':'ns-resize'):h?.inside?'move':'default'}
+  if(canvas.style){const o=active(),h=o&&hit(o,p,a);canvas.style.cursor=preview?'default':h?.handle?(h.handle[0]&&h.handle[1]?(h.handle[0]===h.handle[1]?'nwse-resize':'nesw-resize'):h.handle[0]?'ew-resize':'ns-resize'):h?.inside?'move':zoom>1?'grab':'default'}
   return
  }
- if(e.pointerId!==drag.pointerId)return;const o=current().find(v=>v.id===drag.id);if(!o)return;
+ if(e.pointerId!==drag.pointerId)return;const screen=pointerScreen(e),dx=screen.x-drag.startScreen.x,dy=screen.y-drag.startScreen.y;
+ if(Math.hypot(dx,dy)>3)drag.moved=true;
+ if(drag.kind==='pan'){
+  setCamera(zoom,drag.camera.x-dx/zoom,drag.camera.y-dy/zoom);updateCameraControls();draw();return
+ }
+ const o=current().find(v=>v.id===drag.id);if(!o)return;
  if(drag.handle)resizeFromHandle(o,p,a,e.shiftKey);else{o.x=drag.x+(p.x-drag.start.x)/a.w;o.y=drag.y+(p.y-drag.start.y)/a.h}
  bounded(o);syncImageControls(o);draw()
 };
-function finishDrag(e){if(drag&&(!e||e.pointerId===drag.pointerId)){drag=null;render()}}
+function finishDrag(e){
+ if(!drag||(e&&e.pointerId!==drag.pointerId))return;const done=drag;drag=null;
+ if(done.kind==='pan'){
+  // Dragging empty fabric pans the zoomed view without moving the selected image.
+  if(!done.moved&&e?.type!=='pointercancel'){state.selected=null;if(autoZoom)resetView()}
+ }else if(!done.handle&&autoZoom&&e?.type!=='pointercancel'){
+  const o=active();if(o){const newlySelected=done.selectedBefore!==o.id;if(newlySelected||zoom<=1)focusSelection(o);else if(done.moved)focusSelection(o,true)}
+ }
+ render()
+}
 canvas.onpointerup=finishDrag;canvas.onpointercancel=finishDrag;canvas.onlostpointercapture=finishDrag;
-canvas.addEventListener('keydown',e=>{const o=active();if(!o)return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove();return}const movement={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(movement){e.preventDefault();const step=e.shiftKey?.05:.005;transact(()=>{o.x+=movement[0]*step;o.y+=movement[1]*step;bounded(o)})}});
+canvas.addEventListener('keydown',e=>{const o=active();if(!o)return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove();return}const movement={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(movement){e.preventDefault();const step=e.shiftKey?.05:.005;transact(()=>{o.x+=movement[0]*step;o.y+=movement[1]*step;bounded(o);if(zoom>1)focusSelection(o,true)})}});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
 function showPalette(template){$('motifTitle').textContent=template?tr('Text- und Motivvorlagen'):tr('Eigene Motivbibliothek');$('motifButtons').replaceChildren();
  const choices=template?[['Team','TEAM'],['Verein','UNSER VEREIN'],['Firmenlogo','DEINE MARKE'],['Geburtstag','HAPPY BIRTHDAY'],['Jahrgang','EST. 2026'],['Sport','TEAM 10']]:Object.entries(shapeNames).map(([v,n])=>[n,v]);
@@ -433,7 +478,7 @@ function sanitizeProject(raw){
   if(o.cropZoom!=null)obj.cropZoom=n(o.cropZoom,1,1,4);if(o.lockRatio===true)obj.lockRatio=true}
  if(s.layout!==FREE_LAYOUT)migrateObject(obj,side,s.product);bounded(obj);valid.objects[side].push(obj)}}return valid;
 }
-$('projectInput').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>50000000)throw Error('Projektdatei zu groß.');const next=sanitizeProject(JSON.parse(await f.text()));for(const o of Object.values(next.objects).flat().filter(o=>o.type==='image')){const im=await decode(o.src);if(im.naturalWidth*im.naturalHeight>50000000)throw Error('Bild zu groß.');o.aspect=im.naturalWidth/im.naturalHeight;o.pixelWidth=im.naturalWidth;o.pixelHeight=im.naturalHeight;imgCache.set(o.src,im)}transact(()=>{state=next;preview=false;zoom=1});notify('Projekt geöffnet.')}catch(err){notify(tr('Projekt nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}};
+$('projectInput').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>50000000)throw Error('Projektdatei zu groß.');const next=sanitizeProject(JSON.parse(await f.text()));for(const o of Object.values(next.objects).flat().filter(o=>o.type==='image')){const im=await decode(o.src);if(im.naturalWidth*im.naturalHeight>50000000)throw Error('Bild zu groß.');o.aspect=im.naturalWidth/im.naturalHeight;o.pixelWidth=im.naturalWidth;o.pixelHeight=im.naturalHeight;imgCache.set(o.src,im)}transact(()=>{state=next;preview=false;resetView()});notify('Projekt geöffnet.')}catch(err){notify(tr('Projekt nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}};
 $('downloadPreview').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=PREVIEW_EXPORT_PIXELS;draw(c.getContext('2d'),true);c.toBlob(blob=>blob&&download(blob,'mj-print-'+state.view+'-vorschau.png'),'image/png');notify('Vorschau erstellt.')};
 $('downloadPrint').onclick=()=>{
  const garment=tinted(state.product,state.color,state.view);if(!garment){notify('Produktansicht wird geladen …');return}
@@ -452,6 +497,6 @@ if(typeof window!=='undefined'){
  window.addEventListener('resize',()=>draw());
 }
 </script>
-<script src="studio-commerce.js?v=image2"></script>
+<script src="studio-commerce.js?v=focus1"></script>
 </body></html>
 

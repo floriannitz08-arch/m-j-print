@@ -46,6 +46,8 @@ setTimeout(async()=>{try {
   console.log('PASS: public preview product routing, language labels, cart and quote lock.');return
  }
 
+ // Existing geometry tests run in the full overview; dedicated zoom tests follow.
+ run('autoZoom=false;resetView()');
  // Every visible garment surface can host designs outside the old rectangles.
  const initial=run('snapshot()');
  run("state.product=1;state.color=0;selectView('front');addObject({type:'shape',shape:'circle',color:'#ff0000',scale:.2})");
@@ -116,7 +118,7 @@ setTimeout(async()=>{try {
  assert.match(elements.get('quality').textContent,/Original zu klein/);
  assert.equal(run('PREVIEW_EXPORT_PIXELS'),1800);assert.equal(run('PRINT_EXPORT_PIXELS'),3000);
  delete context.window;mainCanvas.width=mainCanvas.height=600;
- context.initial=initial;run('restore(initial);zoom=1;preview=false;history=[];future=[]');
+ context.initial=initial;run('restore(initial);resetView();preview=false;history=[];future=[]');
  console.log('PASS: full-resolution upload, high-DPI zoom, quality warning, and lossless repeated resize.');
  // Free image resizing: every handle moves its own edge while the opposite edge stays fixed.
  context.originalSrc=originalSrc;
@@ -160,8 +162,32 @@ setTimeout(async()=>{try {
  const crop=run('imageGeometry(active(),200,200,1600,800)');approx(crop.sw,400);approx(crop.sh,400);approx(crop.sx,960);approx(crop.sy,80);
  run("$('resetImage').onclick()");assert.equal(run("active().imageShape||'rect'"),'rect');assert.equal(run('active().heightScale'),undefined);approx(run('imageHeight(active())'),run('active().scale/2'));assert.equal(run('active().src'),originalSrc);
  run('undo()');assert.equal(run('active().imageShape'),'triangle');run('redo()');assert.equal(run('active().imageShape'),undefined);
- context.initial=initial;run('restore(initial);zoom=1;preview=false;history=[];future=[]');
+ context.initial=initial;run('restore(initial);resetView();preview=false;history=[];future=[]');
  console.log('PASS: all eight anchored image handles, rotated resizing, locked aspect ratio, nine non-destructive masks, original pixels, project round-trip and undo/reset.');
+ // Automatic camera focus focuses the motif without changing its project coordinates or exports.
+ run("autoZoom=true;resetView();addObject({type:'image',src:originalSrc,aspect:2,pixelWidth:1600,pixelHeight:800});active().x=.28;active().y=.7;active().scale=.16;active().heightScale=.12;focusSelection(active());render()");
+ assert.equal(run('zoom'),4.8);const camera=run('viewCenter'),obj=JSON.parse(run('snapshot()')).objects.front[0];
+ approx(camera.x,frame.x+obj.x*frame.w);approx(camera.y,frame.y+obj.y*frame.h);
+ context.centerEvent={clientX:300,clientY:300};const point=run('pointer(centerEvent)');approx(point.x,camera.x);approx(point.y,camera.y);
+ // Move a selected image using screen deltas; the same zoom is retained and the camera follows after release.
+ const startFocus={clientX:300,clientY:300,pointerId:1,preventDefault(){}};
+ mainCanvas.onpointerdown(startFocus);mainCanvas.onpointermove({...startFocus,clientX:348,clientY:324});mainCanvas.onpointerup();
+ approx(run('active().x'),obj.x+48/4.8/frame.w);approx(run('active().y'),obj.y+24/4.8/frame.h);
+ approx(run('viewCenter.x'),frame.x+run('active().x')*frame.w);approx(run('zoom'),4.8);
+ // Drawing export/print previews never bakes in viewport zoom or camera pan.
+ const whole=createCanvas(600,600);context.whole=whole;run('draw(whole.getContext("2d"),true)');const focusedExport=whole.toBuffer('image/png');
+ run('resetView();draw(whole.getContext("2d"),true)');assert.deepEqual(whole.toBuffer('image/png'),focusedExport);
+ // Zoomed empty-canvas drag pans the editor without altering artwork coordinates.
+ run("active().x=.5;active().y=.5;setCamera(3,300,300);render()");const pos=run('snapshot()');
+ const panStart={clientX:20,clientY:20,pointerId:1,preventDefault(){}};
+ mainCanvas.onpointerdown(panStart);mainCanvas.onpointermove({...panStart,clientX:80,clientY:60});mainCanvas.onpointerup();approx(run('viewCenter.x'),280);approx(run('viewCenter.y'),300-40/3);assert.equal(run('snapshot()'),pos);
+ run("$('zoomReset').onclick()");assert.equal(run('zoom'),1);assert.equal(run('viewCenter.x'),300);
+ run("$('autoZoom').onclick()");assert.equal(run('autoZoom'),false);run("focusSelection(active());render()");assert.equal(run('zoom'),1);
+ run("$('autoZoom').onclick()");assert.equal(run('autoZoom'),true);assert.ok(run('zoom')>1);
+ run("selectView('back')");assert.equal(run('zoom'),1);assert.equal(run('viewCenter.y'),300);
+ context.initial=initial;run('autoZoom=false;restore(initial);resetView();preview=false;history=[];future=[]');
+ console.log('PASS: automatic motif-focused zoom, camera coordinate inverse, drag-follow, empty-area pan, full view, toggle, unzoomed exports.');
+
 
 
  run("addObject({type:'text',text:'M&J PRINT',font:'Georgia',color:'#e4c15e'})");assert.equal(run('current().length'),1);run("updateField('rotation',25)");assert.equal(run('active().rotation'),25);run("$('duplicate').onclick()");assert.equal(run('current().length'),2);run("remove()");assert.equal(run('current().length'),1);run('undo()');assert.equal(run('current().length'),2);run('redo()');assert.equal(run('current().length'),1);run("selectView('back');addObject({type:'shape',shape:'star'})");assert.equal(run('current().length'),1);run("state.qty.M=3;render()");assert.match(elements.get('price').textContent,/53,85/);run("state.color=1;selectView('front')");assert.equal(run('current().length'),1);const encoded=run("JSON.stringify({format:'mj-print-studio-v1',state})");context.encoded=encoded;run("state=sanitizeProject(JSON.parse(encoded));render()");assert.equal(run('state.objects.back.length'),1);assert.throws(()=>run("sanitizeProject({format:'bad'})"));

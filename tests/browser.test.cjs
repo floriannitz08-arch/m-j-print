@@ -15,6 +15,7 @@ const path=require('node:path');
   assert.equal(await page.locator('#layers .layer').count(),2);await page.locator('#delete').click();await page.locator('#undo').click();assert.equal(await page.locator('#layers .layer').count(),2);await page.locator('#redo').click();
   await page.locator('#viewButtons').getByText('Hinten').click();await page.locator('#assistOpen').click();await page.locator('#assistText').fill('Team Nord');await page.locator('#assistGenerate').click();assert.equal(await page.locator('#assistGallery button').count(),3);await page.locator('#assistGallery button').first().click();await page.waitForFunction(()=>current().length===1);
   await page.locator('#viewButtons').getByText('Linke Seite').click();await page.locator('#imageInput').setInputFiles(path.resolve(__dirname,'../docs/logo-neu.webp'));await page.waitForFunction(()=>current().length===1);
+  assert.ok(await page.evaluate(()=>zoom>1));await page.locator('#zoomReset').click();assert.equal(await page.evaluate(()=>zoom),1);await page.locator('#autoZoom').click();assert.equal(await page.evaluate(()=>autoZoom),false);await page.locator('#autoZoom').click();assert.ok(await page.evaluate(()=>zoom>1));
   // The actual uploaded image must remain the original after changing its size.
   const before=await page.evaluate(()=>({src:active().src,w:active().pixelWidth,h:active().pixelHeight}));
   for(const size of ['0.1','0.8','0.2','0.4'])await page.locator('#imageWidth').fill(size);

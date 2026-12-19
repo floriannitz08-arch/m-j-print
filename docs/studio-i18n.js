@@ -9,6 +9,10 @@ const studioPreviewOnly=(location.hostname||'').endsWith('github.io');
 const productKeys=['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'];
 const initialProduct=productKeys.includes(studioParams.get('produkt'))?productKeys.indexOf(studioParams.get('produkt')):1;
 const translations={
+"Ziehe eine freie Fläche, um die Ansicht zu verschieben.":["Drag an empty area to pan the view.","Træk i et tomt område for at flytte visningen."],
+"Auto-Zoom":["Auto zoom","Autozoom"],
+"Automatisch zum gewählten Motiv zoomen":["Automatically zoom to selected artwork","Zoom automatisk til det valgte motiv"],
+"Gesamtansicht":["Full view","Helhedsvisning"],
 "Ausschnitt vergrößern":["Zoom inside crop","Forstør udsnit"],
 "Bildform":["Image shape", "Billedform"],
 "Original / Rechteck":["Original / rectangle", "Original / rektangel"],

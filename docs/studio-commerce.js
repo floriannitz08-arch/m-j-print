@@ -30,7 +30,7 @@ function renderCart(){
   const info=document.createElement('div'),h=document.createElement('h3'),detail=document.createElement('p'),views=document.createElement('p'),price=document.createElement('p');
   h.textContent=projSummary(item.project);detail.textContent=sizeSummary(item.project);views.textContent=activeViews(item.project).map(v=>labels[v]).join(' · ')||tr('Ohne Motiv');price.className='price';price.textContent=tr('ab')+' '+currency(amount(item.project)/100);info.append(h,detail,views,price);
   const buttons=document.createElement('div');buttons.className='cart-actions';
-  const edit=document.createElement('button');edit.textContent=tr('Bearbeiten');edit.onclick=()=>{transact(()=>{state=copy(item.project);state.selected=null;preview=false});setEdit(item.id);$('cartDialog').close();notify('Warenkorbposition geladen. Änderungen anschließend aktualisieren.');$('studio').focus()};
+  const edit=document.createElement('button');edit.textContent=tr('Bearbeiten');edit.onclick=()=>{transact(()=>{state=copy(item.project);state.selected=null;preview=false;resetView()});setEdit(item.id);$('cartDialog').close();notify('Warenkorbposition geladen. Änderungen anschließend aktualisieren.');$('studio').focus()};
   const remove=document.createElement('button');remove.textContent=tr('Entfernen');remove.setAttribute('aria-label',projSummary(item.project)+' '+tr('entfernen'));remove.onclick=()=>{cart=cart.filter(v=>v.id!==item.id);if(editId===item.id)setEdit(null);renderCart()};
   buttons.append(edit,remove);box.append(picture,info,buttons);$('cartItems').append(box)
  }
