@@ -71,7 +71,7 @@ $('cartFile').onchange=async e=>{
  } catch(err){notify(tr('Warenkorb nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}
 };
 function showCheckout(items,fromCart){
- if(!items.length||submitting)return;const issue=specialColorIssue(items.map(i=>i.project));if(issue){notify(issue);return}
+ if(!items.length||submitting)return;const issue=specialColorIssue(items.map(i=>i.project));if(issue){notify(issue);return}clearColorNotice();
  checkoutItems=items.map(i=>({project:cleanedProject(i.project)}));checkoutFromCart=fromCart;
  const n=checkoutItems.length,q=checkoutItems.reduce((sum,i)=>sum+totalQty(i.project),0),cost=currency(checkoutItems.reduce((sum,i)=>sum+amount(i.project),0)/100);
  $('checkoutSummary').textContent=studioLang==='en'?n+' design(s) · '+q+' items · Indicative price from '+cost+' (plus any shipping). No binding purchase.':studioLang==='da'?n+' design · '+q+' stk. · Vejledende pris fra '+cost+' (evt. fragt). Intet bindende køb.':n+' Gestaltung(en) · '+q+' Stück · Richtpreis ab '+cost+' (zzgl. ggf. Versand). Kein verbindlicher Kauf.';

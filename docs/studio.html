@@ -61,6 +61,10 @@ const STANDARD_COLORS=[0,1,7,9,5],SPECIAL_MIN=10,SPECIAL_PREVIEW=2;
 const isSpecialColor=p=>!STANDARD_COLORS.includes(p.color);
 const specialColorName=p=>typeof p.specialColor==='string'?p.specialColor.trim().replace(/\s+/g,' '):colors[p.color][0];
 const textileColorName=p=>isSpecialColor(p)?(specialColorName(p)?tr('Sonderfarbe')+': '+specialColorName(p):tr('Sonderfarbe auf Anfrage')):colors[p.color][0];
+function clearColorNotice(){
+ const status=$('status');
+ if(status.textContent.includes(tr('Mindestabnahme 10 Stück je Textilart und Sonderfarbe.'))||status.textContent===tr('Bitte gib die gewünschte Sonderfarbe an.'))status.textContent=''
+}
 function specialColorIssue(items){
  const groups=new Map();
  for(const p of items){
@@ -354,14 +358,14 @@ function render(){
  const total=sizes.reduce((n,s)=>n+(state.qty[s]||0),0);$('count').textContent=total+' '+(studioLang==='en'&&total===1?'item':tr('Stück'));$('price').textContent=special?tr('Preis auf Anfrage'):total?tr('ab')+' '+currency(total*p[1]):'–';$('priceGuideHelp').textContent=special?tr('Sonderfarben werden hinsichtlich Preis und Verfügbarkeit individuell bestätigt.'):tr('Orientierung anhand der Ab-Preise der Website, inkl. MwSt. und Textildruck. Druckpositionen, Aufdruck und Versand können den Endpreis verändern.');$('specialQtyNote').hidden=!special;$('specialQtyNote').textContent=special?tr('Mindestabnahme 10 Stück je Textilart und Sonderfarbe.')+' ('+Math.min(total,10)+'/10)':'';$('request').disabled=!total;$('cartAdd').disabled=!total;draw();
 }
 products.forEach((p,i)=>{const b=document.createElement('button');b.className='product';const pic=document.createElement('span');pic.className='product-pic';pic.style.backgroundPosition=(p[2]*50)+'% '+(p[3]*100)+'%';const name=document.createElement('strong');name.textContent=p[0];const price=document.createElement('small');price.textContent=tr('ab')+' '+currency(p[1]);b.append(pic,name,price);b.onclick=()=>{if(i===state.product)return;transact(()=>{state.product=i;if(!allowedViews().includes(state.view))state.view='front';state.selected=null;resetView()});notify('Textil gewechselt; deine Motive bleiben erhalten.');};$('products').append(b)});
-STANDARD_COLORS.forEach(i=>{const c=colors[i],b=document.createElement('button');b.className='swatch';b.style.setProperty('--c',c[1]);b.setAttribute('aria-label',c[0]);b.title=c[0];b.onclick=()=>{if(i!==state.color)transact(()=>{state.color=i;delete state.specialColor})};$('swatches').append(b)});
-$('specialColorButton').onclick=()=>{if(!isSpecialColor(state))transact(()=>{state.color=SPECIAL_PREVIEW;state.specialColor=''});$('specialColor').focus()};
+STANDARD_COLORS.forEach(i=>{const c=colors[i],b=document.createElement('button');b.className='swatch';b.style.setProperty('--c',c[1]);b.setAttribute('aria-label',c[0]);b.title=c[0];b.onclick=()=>{if(i!==state.color)transact(()=>{state.color=i;delete state.specialColor;clearColorNotice()})};$('swatches').append(b)});
+$('specialColorButton').onclick=()=>{if(!isSpecialColor(state))transact(()=>{state.color=SPECIAL_PREVIEW;state.specialColor='';clearColorNotice()});$('specialColor').focus()};
 let specialColorEditing=false;
-$('specialColor').addEventListener('input',()=>{if(!isSpecialColor(state))return;if(!specialColorEditing){checkpoint();specialColorEditing=true}state.specialColor=$('specialColor').value.slice(0,80);$('colorName').textContent=textileColorName(state);$('undo').disabled=false;$('redo').disabled=true});
+$('specialColor').addEventListener('input',()=>{if(!isSpecialColor(state))return;if(!specialColorEditing){checkpoint();specialColorEditing=true}state.specialColor=$('specialColor').value.slice(0,80);clearColorNotice();$('colorName').textContent=textileColorName(state);$('undo').disabled=false;$('redo').disabled=true});
 const finishSpecialColor=()=>{if(specialColorEditing){specialColorEditing=false;if(isSpecialColor(state))state.specialColor=specialColorName(state);render()}};
 $('specialColor').addEventListener('change',finishSpecialColor);$('specialColor').addEventListener('blur',finishSpecialColor);
 
-sizes.forEach(s=>{const label=document.createElement('label');label.textContent=s;const input=document.createElement('input');input.type='number';input.inputMode='numeric';input.min='0';input.max='999';input.step='1';input.id='qty-'+s;input.setAttribute('aria-label',tr('Menge Größe')+' '+s);input.value=state.qty[s]||0;input.onchange=()=>{const n=clamp(Math.floor(Number(input.value)||0),0,999);input.value=n;transact(()=>{state.qty[s]=n})};label.append(input);$('sizes').append(label)});
+sizes.forEach(s=>{const label=document.createElement('label');label.textContent=s;const input=document.createElement('input');input.type='number';input.inputMode='numeric';input.min='0';input.max='999';input.step='1';input.id='qty-'+s;input.setAttribute('aria-label',tr('Menge Größe')+' '+s);input.value=state.qty[s]||0;input.onchange=()=>{const n=clamp(Math.floor(Number(input.value)||0),0,999);input.value=n;transact(()=>{state.qty[s]=n;clearColorNotice()})};label.append(input);$('sizes').append(label)});
 $('undo').onclick=undo;$('redo').onclick=redo;$('addText').onclick=()=>addObject({type:'text'});$('addImage').onclick=()=>$('imageInput').click();
 for(const [id,key] of [['textValue','text'],['font','font'],['weight','weight'],['ink','color'],['scale','scale'],['rotation','rotation'],['opacity','opacity']]){
  const el=$(id);const val=()=>el.type==='range'?Number(el.value):el.value;
@@ -521,6 +525,6 @@ if(typeof window!=='undefined'){
  window.addEventListener('resize',()=>draw());
 }
 </script>
-<script src="studio-commerce.js?v=colors1"></script>
+<script src="studio-commerce.js?v=colors2"></script>
 </body></html>
 
