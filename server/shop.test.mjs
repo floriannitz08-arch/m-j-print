@@ -26,7 +26,10 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
  const send=j=>new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}});
  if(url.includes('stripe.com/v1/checkout/sessions')&&opt.method==='POST'){
   stripeCreates++;const f=new URLSearchParams(opt.body);assert.equal(f.get('line_items[0][price_data][unit_amount]'),'4590');const id=f.get('client_reference_id');
-  stripeSession={id:'cs_test_fake_demo',client_reference_id:id,metadata:{quote_id:id},amount_total:4590,currency:'eur',status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/c/pay/fake'};return send(stripeSession)
+  assert.equal(opt.headers['Stripe-Version'],'2026-03-25.dahlia');
+  for(const [k,v] of Object.entries({mode:'payment',ui_mode:'form',billing_address_collection:'auto','phone_number_collection[enabled]':'false','automatic_tax[enabled]':'false',submit_type:'auto',integration_identifier:'custom_embedded_web_0001',return_url:'http://localhost:8080/angebot.html?return=stripe&id='+id}))assert.equal(f.get(k),v);
+  for(const k of ['payment_method_types[0]','automatic_payment_methods','payment_method_collection','success_url','cancel_url'])assert.equal(f.has(k),false);
+  stripeSession={id:'cs_test_fake_demo',client_reference_id:id,metadata:{quote_id:id},amount_total:4590,currency:'eur',status:'open',payment_status:'unpaid',livemode:false,client_secret:'cs_test_fake_demo_secret_fake'};return send(stripeSession)
  }
  if(url.includes('stripe.com/v1/checkout/sessions/')&&opt.method==='GET')return send(stripeSession);
  if(url.includes('paypal.com/v1/oauth2/token'))return send({access_token:'sandbox-fake'});
@@ -35,7 +38,7 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
  if(url.endsWith('/FAKEORDER123'))return send(ppOrder);
  throw Error('unexpected provider '+url)
  };
- const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
+ const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_PUBLISHABLE_KEY:'pk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
  await dataReady;
  try{
   await new Promise((resolve,reject)=>{app.once('error',reject);app.listen(0,'127.0.0.1',resolve)});
@@ -52,14 +55,19 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
   assert.equal((await call('offer',{...q,token:'incorrect'}))[0],404);
   assert.equal((await call('offer',q))[1].offer.totalCents,4590);
   assert.equal((await call('start-payment',{...q,provider:'stripe',accepted:false}))[0],400);
-  const [start,url]=await call('start-payment',{...q,provider:'stripe',accepted:true,totalCents:1});assert.equal(start,200);assert.match(url.url,/checkout.stripe.com/);
+  const [start,url]=await call('start-payment',{...q,provider:'stripe',accepted:true,totalCents:1});assert.equal(start,200);assert.equal(url.client_secret,'cs_test_fake_demo_secret_fake');assert.equal(url.publishable_key,'pk_test_fake');assert.equal(url.url,undefined);assert.equal((await fs.readFile(path.join(data,q.id+'.json'),'utf8')).includes(url.client_secret),false);
   assert.equal((await call('start-payment',{...q,provider:'paypal',accepted:true}))[0],409);
   assert.equal((await call('start-payment',{...q,provider:'stripe',accepted:true}))[0],200);assert.equal(stripeCreates,1);
   assert.equal((await call('confirm-payment',q))[1].paid,false);
-  stripeSession.status='complete';stripeSession.payment_status='paid';stripeSession.payment_intent='pi_fake';
+  stripeSession.status='complete';stripeSession.payment_status='unpaid';stripeSession.payment_intent='pi_fake';
   const event=JSON.stringify({type:'checkout.session.completed',data:{object:stripeSession}}),ts=Math.floor(Date.now()/1000),sig=createHmac('sha256','whsec_fake').update(ts+'.'+event).digest('hex');
   let hook=await fetch(base+'stripe-webhook',{method:'POST',headers:{'Stripe-Signature':'t='+ts+',v1=invalid'},body:event});assert.equal(hook.status,400);
   hook=await fetch(base+'stripe-webhook',{method:'POST',headers:{'Stripe-Signature':'t='+ts+',v1='+sig},body:event});assert.equal(hook.status,200);
+  const pending=(await call('offer',q))[1];assert.equal(pending.paid,false);assert.equal(pending.paymentState,'pending');assert.equal(pending.providers.stripe,false);
+  assert.equal((await call('start-payment',{...q,provider:'stripe',accepted:true}))[0],409);
+  stripeSession.payment_status='paid';
+  const event2=JSON.stringify({type:'checkout.session.async_payment_succeeded',data:{object:stripeSession}}),sig2=createHmac('sha256','whsec_fake').update(ts+'.'+event2).digest('hex');
+  hook=await fetch(base+'stripe-webhook',{method:'POST',headers:{'Stripe-Signature':'t='+ts+',v1='+sig2},body:event2});assert.equal(hook.status,200);
   assert.equal((await call('offer',q))[1].paid,true);
   assert.equal((await call('start-payment',{...q,provider:'stripe',accepted:true}))[0],409);
   const q2=await create(5290);assert.equal((await call('start-payment',{...q2,provider:'paypal',accepted:true}))[0],200);
