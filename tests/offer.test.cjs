@@ -38,3 +38,17 @@ test('manual offer exposes only approved bank transfer and accepts once without 
  get('manualConsent').checked=true;get('manualConsent').onchange();assert.equal(get('acceptOrder').disabled,false);
  await get('acceptForm').onsubmit({preventDefault(){}});assert.deepEqual(calls.map(c=>c.route),['offer','accept-offer']);assert.equal(calls[1].body.method,'prepayment');assert.equal(get('manualArea').hidden,true);assert.match(get('acceptanceSummary').textContent,/Vorkasse.*Rechnung folgt/);
 });
+test('homepages include full register number and mobile-safe footer contact and navigation',()=>{
+ for(const page of ['index.html','en.html','da.html']){
+  const html=fs.readFileSync(path.join(docs,page),'utf8');
+  const footer=html.match(/<footer>[\s\S]*?<\/footer>/)[0];
+  assert.match(footer,/<p class="footer-contact-summary">/);
+  assert.match(footer,/<p class="footer-links">/);
+  assert.match(footer,/<span class="register-number">HRB 18284 FL<\/span>/);
+  assert.match(footer,/<button class="backtop"/);
+  assert.match(html,/a\[href\^="tel:"\],a\[href\^="mailto:"\]\{[^}]*white-space:nowrap/);
+  assert.match(html,/\.footer-contact-summary,\.footer-address\{flex-direction:column/);
+  assert.match(html,/\.backtop\{position:static/);
+  assert.match(html,/"identifier":\{"@type":"PropertyValue","propertyID":"Handelsregisternummer","value":"HRB 18284 FL"\}/);
+ }
+});
