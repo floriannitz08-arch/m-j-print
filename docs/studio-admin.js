@@ -2,7 +2,8 @@
 (()=>{
  const $=id=>document.getElementById(id);
  const money=cents=>(cents/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),status=t=>$('adminStatus').textContent=t;
- const states={requested:'Anfrage',offered:'Angebot erstellt',paid:'Bezahlt'};
+ const paymentNames={prepayment:'Vorkasse',invoice:'Rechnung',undecided:'Noch offen'};
+ const states={requested:'Anfrage',offered:'Angebot erstellt',accepted:'Angebot angenommen',paid:'Bezahlt'};
  const workflows={new:'Neu',in_progress:'In Prüfung',production:'In Fertigung',ready:'Abholbereit',shipped:'Versendet',completed:'Abgeschlossen'};
  const mailStates={sent:'E-Mail angenommen',pending:'E-Mail nicht bestätigt',failed:'E-Mail nicht bestätigt',legacy:'Ältere Anfrage'};
  const paymentStates={pending:'Zahlung ausstehend',failed:'Zahlung fehlgeschlagen',expired:'Zahlungssitzung abgelaufen'};
@@ -16,7 +17,7 @@
  function clearSession(message){
   logged=false;detailRequest++;listRequest++;records=[];detail=null;products=[];editing=null;imageData=null;link='';productDirty=false;
   $('dashboard').hidden=true;$('adminActions').hidden=true;$('loginPanel').hidden=false;$('adminToken').value='';$('loginStatus').textContent=message;
-  $('adminList').replaceChildren();$('catalogList').replaceChildren();$('designPreviews').replaceChildren();$('detailItems').replaceChildren();$('detailContact').textContent='';$('internalNote').value='';$('offerSummary').value='';$('offerDelivery').value='';$('offerLinkValue').textContent='';$('detailPanel').hidden=true;$('emptyDetail').hidden=false;$('productEditor').hidden=true;
+  $('adminList').replaceChildren();$('catalogList').replaceChildren();$('designPreviews').replaceChildren();$('originalFiles').replaceChildren();closeDesign();$('detailItems').replaceChildren();$('detailContact').textContent='';$('internalNote').value='';$('offerSummary').value='';$('offerDelivery').value='';$('offerLinkValue').textContent='';$('detailPanel').hidden=true;$('emptyDetail').hidden=false;$('productEditor').hidden=true;
  }
  function loggedIn(){logged=true;$('loginPanel').hidden=true;$('dashboard').hidden=false;$('adminActions').hidden=false;switchTab('orders');refreshOrders()}
  function switchTab(next){tab=next;$('ordersPanel').hidden=next!=='orders';$('catalogPanel').hidden=next!=='catalog';$('navOrders').setAttribute('aria-pressed',String(next==='orders'));$('navCatalog').setAttribute('aria-pressed',String(next==='catalog'));if(next==='catalog'&&!products.length)refreshCatalog()}
@@ -24,7 +25,7 @@
  $('loginForm').onsubmit=async e=>{e.preventDefault();const password=$('adminToken').value;$('adminToken').value='';$('loginButton').disabled=true;try{await api('login',{password});loggedIn()}catch(e){$('loginStatus').textContent=e.message}finally{$('loginButton').disabled=false}};
  $('logout').onclick=async()=>{try{await api('logout',{});clearSession('Abgemeldet.')}catch(e){status('Abmeldung nicht bestätigt. Bitte Browser schließen. '+e.message)}};
  $('refreshAll').onclick=()=>tab==='orders'?refreshOrders():refreshCatalog(true);
- function tag(r){return r.paid?(r.paid.mode==='sandbox'||r.paymentMode==='sandbox'?'Testzahlung bestätigt':'Bezahlt'):paymentStates[r.paymentState]||states[r.state]||'Anfrage'}
+ function tag(r){return r.invoice&&!r.paid?'Rechnung versendet':r.paid?(r.paid.mode==='sandbox'||r.paymentMode==='sandbox'?'Testzahlung bestätigt':'Bezahlt'):paymentStates[r.paymentState]||states[r.state]||'Anfrage'}
  function renderList(){
   const list=$('adminList');list.replaceChildren();if(!records.length){list.append(node('p','Keine passenden Aufträge.','muted'));return}
   for(const r of records){const b=node('button',null,'order-item');b.type='button';b.classList.toggle('selected',detail?.id===r.id);const top=node('div',null,'order-row'),badge=node('span',tag(r),'status-tag'+(r.paid?' paid':''));top.append(node('strong',r.reference),badge);b.append(top,node('span',r.customer.name||'—'),node('small',new Date(r.createdAt).toLocaleString('de-DE')+' · '+(workflows[r.workflow]||'Neu')+' · '+r.items.reduce((n,i)=>n+i.quantity,0)+' Stück'));b.onclick=()=>loadDetail(r.id,true);list.append(b)}
@@ -41,13 +42,23 @@
  $('searchForm').onsubmit=e=>{e.preventDefault();page=1;refreshOrders()};$('orderFilter').onchange=()=>{page=1;refreshOrders()};$('prevPage').onclick=()=>{if(page>1){page--;refreshOrders()}};$('nextPage').onclick=()=>{if(page<pages){page++;refreshOrders()}};
  function displayDetail(r,preserveLink=false){
   detail=r;$('detailPanel').hidden=false;$('emptyDetail').hidden=true;$('detailRef').textContent=r.reference;$('detailState').textContent=tag(r);$('detailState').classList.toggle('paid',!!r.paid);
-  $('detailContact').textContent=[r.customer.name,r.customer.company,r.customer.email,r.customer.phone,'E-Mail: '+(mailStates[r.emailStatus]||'Unbekannt'),'Lieferung: '+(r.customer.delivery==='shipping'?'Versand '+r.customer.destination:'Abholung'),r.customer.note].filter(Boolean).join('\n');
+  $('detailContact').textContent=[r.customer.name,r.customer.company,r.customer.email,r.customer.phone,'E-Mail: '+(mailStates[r.emailStatus]||'Unbekannt'),'Lieferung: '+(r.customer.delivery==='shipping'?'Versand '+r.customer.destination:'Abholung'),'Zahlungswunsch: '+(paymentNames[r.customer.payment]||'Noch offen'),r.customer.note].filter(Boolean).join('\n');
   $('detailItems').replaceChildren();for(const i of r.items)$('detailItems').append(node('li',i.product+' · '+i.color+' · '+i.quantity+' Stück\n'+i.sizes+'\n'+(i.positions||[]).map(v=>({front:'Vorne',back:'Hinten',left:'Links',right:'Rechts'}[v]||v)).join(', ')));
   $('detailPrice').textContent=r.items.some(i=>i.special)?'Sonderfarbe: Preis individuell bestätigen.':'Unverbindlicher Richtpreis: ab '+money(r.estimateCents);
-  $('designPreviews').replaceChildren();for(const [i,src] of (r.previews||[]).entries()){if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src))continue;const fig=node('figure'),im=node('img'),a=node('a','Vorschau herunterladen');im.src=src;im.alt='Designvorschau '+(i+1)+' · '+(r.items[i]?.product||'Textil');im.loading='lazy';a.href=src;a.download=r.reference+'-textil-'+(i+1)+'.jpg';fig.append(im,a);$('designPreviews').append(fig)}
+  $('designPreviews').replaceChildren();for(const [i,src] of (r.previews||[]).entries()){if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src))continue;const fig=node('figure'),im=node('img'),a=node('a','Vorschau herunterladen');im.src=src;im.alt='Designvorschau '+(i+1)+' · '+(r.items[i]?.product||'Textil');im.decoding='async';const zoom=node('button','Vergrößern','secondary');zoom.type='button';zoom.onclick=()=>{$('designLarge').src=src;$('designLarge').alt=im.alt;$('designDialog').showModal()};im.onclick=zoom.onclick;a.href=src;a.download=r.reference+'-textil-'+(i+1)+'.jpg';fig.append(node('figcaption',im.alt+' · Vorne / Hinten / Links / Rechts'),im,zoom,a);$('designPreviews').append(fig)}
+  $('originalFiles').replaceChildren();for(const f of r.originals||[]){const row=node('div',null,'original-row'),label=node('span',(f.name||f.filename)+' · '+(r.items[f.itemIndex]?.product||'Textil')+' · '+({front:'Vorne',back:'Hinten',left:'Links',right:'Rechts'}[f.side]||f.side)+' · '+f.width+' × '+f.height+' px'),a=node('a','Original herunterladen','secondary');a.href='api/studio/admin/original?id='+encodeURIComponent(r.id)+'&key='+encodeURIComponent(f.key);a.download=f.filename;row.append(label,a);$('originalFiles').append(row)}if(!r.originals?.length)$('originalFiles').append(node('p','Keine hochgeladenen Bildmotive.','muted'));
   $('workflow').value=r.workflow||'new';$('internalNote').value=r.internalNote||'';
   $('currentOffer').hidden=!r.offer;$('currentOffer').textContent=r.offer?('Angebot: '+money(r.offer.totalCents)+'\n'+r.offer.summary+'\n'+r.offer.delivery+'\n'+tag(r)+(r.paymentProvider?' · '+r.paymentProvider:'')):'';
-  $('refreshTransaction').hidden=!r.paymentProvider||!!r.paid;$('offerForm').hidden=r.state==='paid'||!!r.paymentProvider;
+  $('refreshTransaction').hidden=!r.paymentProvider||!!r.paid;$('offerForm').hidden=r.state==='paid'||!!r.paymentProvider||!!r.acceptance;
+  const manual=r.paymentPolicy!=='online'||r.offer?.policy==='manual';$('manualOfferFields').hidden=!manual;
+  $('approvalChannel').value=r.offer?.approvalChannel||'';$('personalApproval').checked=false;$('offerPrepayment').checked=r.offer?.paymentMethods?.includes('prepayment')??true;$('offerInvoice').checked=r.offer?.paymentMethods?.includes('invoice')??false;$('offerPaymentTerms').value=r.offer?.paymentTerms||'';
+  $('manualAcceptForm').hidden=!(r.offer?.policy==='manual'&&!r.acceptance&&!r.paid&&new Date(r.offer.expiresAt)>new Date());$('manualAcceptMethod').replaceChildren();for(const method of r.offer?.paymentMethods||[]){const opt=node('option',paymentNames[method]);opt.value=method;$('manualAcceptMethod').append(opt)}$('manualAcceptConfirm').checked=false;
+  $('invoiceForm').hidden=!r.acceptance||!!r.invoice||!!r.paid;$('invoiceNumber').value=r.invoice?.number||'';$('invoiceDue').value=r.invoice?.dueDate||'';$('invoiceConfirm').checked=false;
+  $('manualPaidForm').hidden=!r.invoice||!!r.paid;$('manualPaidConfirm').checked=false;
+  if(r.offer?.paymentTerms)$('currentOffer').textContent+='\nZahlungsbedingungen: '+r.offer.paymentTerms;
+  if(r.acceptance)$('currentOffer').textContent+='\nAngenommen: '+paymentNames[r.acceptance.method]+' · '+new Date(r.acceptance.at).toLocaleString('de-DE')+(r.acceptance.mailStatus==='failed'?' · E-Mail nicht bestätigt':'');
+  if(r.invoice)$('currentOffer').textContent+='\nRechnung '+r.invoice.number+' versendet'+(r.invoice.dueDate?' · Fällig '+r.invoice.dueDate:'');
+
   $('offerConfirm').checked=false;$('finalPrice').value=r.offer?(r.offer.totalCents/100).toFixed(2).replace('.',','):'';$('offerSummary').value=r.offer?.summary||'';$('offerDelivery').value=r.offer?.delivery||'';
   if(!preserveLink){$('offerLink').hidden=true;$('offerLinkValue').textContent='';link=''}renderList()
  }
@@ -59,8 +70,14 @@
  $('workflowForm').onsubmit=async e=>{e.preventDefault();if(!detail)return;const id=detail.id;try{const r=await api('workflow',{id,workflow:$('workflow').value,internalNote:$('internalNote').value});if(detail?.id===id)displayDetail(r,true);await refreshOrders();status('Bearbeitung gespeichert.')}catch(e){status(e.message)}};
  const cents=value=>{const p=value.trim().replace(',','.');return /^\d{1,5}(\.\d{1,2})?$/.test(p)?Math.round(Number(p)*100):NaN};
  $('offerForm').onsubmit=async e=>{e.preventDefault();if(!detail)return;const id=detail.id,totalCents=cents($('finalPrice').value);if(!Number.isInteger(totalCents)){status('Bitte gültigen EUR-Betrag eingeben.');return}$('createOffer').disabled=true;
-  try{const out=await api('offer',{id,totalCents,summary:$('offerSummary').value,delivery:$('offerDelivery').value,expiresDays:Number($('validity').value),confirmed:$('offerConfirm').checked});if(detail?.id===id){displayDetail(await api('detail',{id}),true);link=out.url;$('offerLinkValue').textContent=link;$('offerLink').hidden=false}await refreshOrders();status('Angebot erstellt. Link an den Kunden senden.')}catch(e){status(e.message)}finally{$('createOffer').disabled=false}
+  try{const out=await api('offer',{id,totalCents,summary:$('offerSummary').value,delivery:$('offerDelivery').value,expiresDays:Number($('validity').value),confirmed:$('offerConfirm').checked,approvalChannel:$('approvalChannel').value,personalApproval:$('personalApproval').checked,paymentMethods:[...($('offerPrepayment').checked?['prepayment']:[]),...($('offerInvoice').checked?['invoice']:[])],paymentTerms:$('offerPaymentTerms').value});if(detail?.id===id){displayDetail(await api('detail',{id}),true);link=out.url;$('offerLinkValue').textContent=link;$('offerLink').hidden=false}await refreshOrders();status('Angebot erstellt. Link an den Kunden senden.')}catch(e){status(e.message)}finally{$('createOffer').disabled=false}
  };
+ function closeDesign(){if($('designDialog').open)$('designDialog').close();$('designLarge').removeAttribute('src')}
+ $('closeDesign').onclick=closeDesign;$('designDialog').onclose=()=>$('designLarge').removeAttribute('src');
+ async function manualAction(e,route,body,message){e.preventDefault();if(!detail)return;const id=detail.id;try{const r=await api(route,{id,...body});if(detail?.id===id)displayDetail(r,true);await refreshOrders();status(message)}catch(e){status(e.message)}}
+ $('manualAcceptForm').onsubmit=e=>manualAction(e,'accept',{method:$('manualAcceptMethod').value,channel:$('manualAcceptChannel').value,accepted:$('manualAcceptConfirm').checked},'Annahme gespeichert.');
+ $('invoiceForm').onsubmit=e=>manualAction(e,'invoice',{number:$('invoiceNumber').value,dueDate:$('invoiceDue').value,confirmed:$('invoiceConfirm').checked},'Rechnungsversand dokumentiert.');
+ $('manualPaidForm').onsubmit=e=>manualAction(e,'manual-paid',{confirmed:$('manualPaidConfirm').checked},'Geldeingang bestätigt.');
  $('copyOfferLink').onclick=async()=>{if(link)try{await navigator.clipboard.writeText(link);status('Angebotslink kopiert.')}catch{status('Bitte den angezeigten Link manuell kopieren.')}};
  $('mailOfferLink').onclick=()=>{if(link&&detail){const body='Guten Tag '+detail.customer.name+',\n\nIhr individuelles M&J Print-Angebot finden Sie hier:\n'+link+'\n\nBitte prüfen Sie die Angaben vor der Bestellung.\n\nViele Grüße\nM&J Print';location.href='mailto:'+encodeURIComponent(detail.customer.email)+'?subject='+encodeURIComponent('Ihr Angebot '+detail.reference)+'&body='+encodeURIComponent(body)}};
  $('refreshTransaction').onclick=async()=>{if(!detail)return;const id=detail.id;try{const r=await api('reconcile',{id});if(detail?.id===id)await loadDetail(id);await refreshOrders();status('Zahlungsstatus abgeglichen.')}catch(e){status(e.message)}};

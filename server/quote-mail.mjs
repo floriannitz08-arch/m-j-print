@@ -21,8 +21,14 @@ export function buildQuoteMail(record,descriptions){
  for(const [i,src] of record.previews.entries())attachments.push({filename:reference+'-textil-'+(i+1)+'.jpg',content:Buffer.from(src.slice(23),'base64'),contentType:'image/jpeg'});
  if(attachments.reduce((n,a)=>n+a.content.length,0)>MAIL_LIMIT)throw error('Die Anfrage ist zu groß für den E-Mail-Versand. Bitte auf mehrere Anfragen aufteilen.',413);
  const views={front:'Vorne',back:'Hinten',left:'Links',right:'Rechts'};
- const text=['Neue unverbindliche Designanfrage '+reference,'','Kunde: '+c.name,'E-Mail: '+c.email,'Firma: '+(c.company||'–'),'Telefon: '+(c.phone||'–'),'Lieferung: '+(c.delivery==='shipping'?'Versand – '+c.destination:'Abholung in Flensburg'),'Anmerkungen: '+(c.note||'–'),'','Textilien:',...descriptions.map((d,i)=>(i+1)+'. '+d.product+' / '+d.color+' – '+d.quantity+' Stück ('+d.sizes+')\n   Motivansichten: '+(d.positions.map(v=>views[v]).join(', ')||'ohne Motiv')),'','Die JPEG-Anhänge zeigen alle vier Ansichten je Textil. Die JSON-Datei enthält die bearbeitbare Gestaltung einschließlich eingebetteter Originalmotive und kann im Designstudio über „Warenkorb öffnen“ geladen werden. Vorschau, keine Druckfreigabe.','Keine Bestellung oder Zahlung ausgelöst.'].join('\n');
+ const text=['Neue unverbindliche Designanfrage '+reference,'','Kunde: '+c.name,'E-Mail: '+c.email,'Firma: '+(c.company||'–'),'Telefon: '+(c.phone||'–'),'Lieferung: '+(c.delivery==='shipping'?'Versand – '+c.destination:'Abholung in Flensburg'),'Zahlungswunsch: '+({prepayment:'Vorkasse',invoice:'Rechnung',undecided:'Noch offen',stripe:'Online (alt)',paypal:'Online (alt)'}[c.payment]||'Noch offen'),'Anmerkungen: '+(c.note||'–'),'','Textilien:',...descriptions.map((d,i)=>(i+1)+'. '+d.product+' / '+d.color+' – '+d.quantity+' Stück ('+d.sizes+')\n   Motivansichten: '+(d.positions.map(v=>views[v]).join(', ')||'ohne Motiv')),'','Die JPEG-Anhänge zeigen alle vier Ansichten je Textil. Die JSON-Datei enthält die bearbeitbare Gestaltung einschließlich eingebetteter Originalmotive und kann im Designstudio über „Warenkorb öffnen“ geladen werden. Die unveränderten Originalmotive sind zusätzlich einzeln in der geschützten Verwaltung herunterladbar. Vorschau, keine Druckfreigabe.','Keine Bestellung oder Zahlung ausgelöst.'].join('\n');
  return {to:{address:RECIPIENT},replyTo:{address:c.email},subject:'M&J Print | Neue Designanfrage '+reference,text,attachments,disableFileAccess:true,disableUrlAccess:true};
+}
+export function buildAcceptanceMail(record){
+ const c=record.request.customer,a=record.acceptance,o=record.offer,method=a.method==='prepayment'?'Vorkasse':'Rechnung';
+ if(!safeEmail(c.email))throw error('Ungültige E-Mail-Adresse.');
+ const text=['Guten Tag '+c.name+',','','wir bestätigen den Eingang Ihrer Annahme des Angebots '+record.reference+'.',record.paymentMode==='sandbox'?'TESTUMGEBUNG – keine echte Bestellung.':'','Zahlungsart: '+method,'Gesamtpreis: '+(o.totalCents/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),'','Leistungsumfang: '+o.summary,'Lieferung / Abholung: '+o.delivery,'Vereinbarte Zahlungsbedingungen und Hinweise: '+o.paymentTerms,'','Die Rechnung mit den Überweisungsdaten erhalten Sie separat von M&J Print per E-Mail. Dies ist keine Rechnung und keine Bestätigung eines Geldeingangs.','Bei Fragen: info@mj-print.de','','Viele Grüße','M&J Print'].filter(v=>v!==undefined).join('\n');
+ return {to:{address:c.email},...(c.email.toLowerCase()===RECIPIENT?{}:{bcc:{address:RECIPIENT}}),replyTo:{address:RECIPIENT},subject:'M&J Print | '+(record.paymentMode==='sandbox'?'Test – ':'')+'Angebotsannahme '+record.reference,text,disableFileAccess:true,disableUrlAccess:true};
 }
 export function createQuoteMailer({env,sendMail,wanted}){
  let enabled=false,send=sendMail;
@@ -36,7 +42,7 @@ export function createQuoteMailer({env,sendMail,wanted}){
    const {default:nodemailer}=await import('nodemailer');
    const transport=nodemailer.createTransport({host,port,secure:port===465,requireTLS:port!==465,auth:{user,pass},tls:{minVersion:'TLSv1.2'},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:20000,logger:false,debug:false});
    await transport.verify();
-   send=async message=>{const result=await transport.sendMail({...message,from:{name:'M&J Print',address:from}});if(!result.accepted?.some(address=>String(address).toLowerCase()===RECIPIENT))throw Error('Recipient not accepted')};
+   send=async message=>{const result=await transport.sendMail({...message,from:{name:'M&J Print',address:from}});const accepted=(result.accepted||[]).map(address=>String(address).toLowerCase()),expected=[message.to.address,message.bcc?.address].filter(Boolean).map(v=>v.toLowerCase());if(!expected.every(v=>accepted.includes(v)))throw Error('Recipient not accepted')};
    enabled=true;
   }catch{console.error('Quote email disabled: SMTP verification failed.')}
  })();

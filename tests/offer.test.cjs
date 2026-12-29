@@ -5,12 +5,12 @@ const path=require('node:path');
 const vm=require('node:vm');
 const docs=path.join(__dirname,'..','docs');
 const source=fs.readFileSync(path.join(docs,'studio-offer.js'),'utf8');
-test('three homepages show exactly the seven planned payment methods',()=>{
+test('three homepages show only the two manual payment methods',()=>{
  for(const page of ['index.html','en.html','da.html']){
   const html=fs.readFileSync(path.join(docs,page),'utf8');
   const footer=html.match(/<section class="payment-footer"[\s\S]*?<\/section>/)[0];
-  assert.deepEqual([...footer.matchAll(/<li>(.*?)<\/li>/g)].map(v=>v[1]),['Visa','Mastercard','American Express','PayPal','Klarna','Apple Pay','Google Pay']);
-  assert.doesNotMatch(footer,/Amazon Pay|SEPA|\bLink\b|iDEAL|Bancontact|EPS/);
+  assert.deepEqual([...footer.matchAll(/<li>(.*?)<\/li>/g)].map(v=>v[1]),({'index.html':['Vorkasse (Banküberweisung)','Kauf auf Rechnung'],'en.html':['Advance bank transfer','Payment by invoice'],'da.html':['Forudbetaling via bankoverførsel','Betaling via faktura']})[page]);
+  assert.doesNotMatch(footer,/Visa|Mastercard|PayPal|Klarna|Apple Pay|Google Pay|Amazon Pay|SEPA|\bLink\b|iDEAL|Bancontact|EPS/);
  }
 });
 test('offer mounts the Stripe form only on request, uses confirmation and verifies server status',async()=>{
@@ -26,4 +26,15 @@ test('offer mounts the Stripe form only on request, uses confirmation and verifi
  const el=id=>document.getElementById(id);el('purchaseConsent').checked=true;el('purchaseConsent').onchange();assert.equal(el('payStripe').disabled,false);
  await el('payStripe').onclick();assert.equal(typeof handler,'function');assert.equal(el('checkout-form').hidden,false);assert.equal(el('payPaypal').disabled,true);
  await handler('event');assert.equal(confirmed,true);assert.equal(formDestroyed,true);assert.deepEqual(calls,['offer','start-payment','confirm-payment']);assert.match(el('paymentStatus').textContent,/Testzahlung/);assert.match(el('publicStatus').textContent,/kein echtes Geld/);
+});
+test('manual offer exposes only approved bank transfer and accepts once without a provider',async()=>{
+ const elements=new Map(),calls=[];
+ const element=()=>({hidden:false,disabled:false,checked:false,textContent:'',replaceChildren(){},append(){}});
+ const document={getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},createElement:element};
+ const q={reference:'MJ-TEST',paid:false,items:[],offer:{totalCents:4590,summary:'T-Shirt',delivery:'Abholung',expiresAt:'2030-01-01',paymentMethods:['prepayment'],paymentTerms:'Vorkasse nach Rechnung'},providers:{stripe:false,paypal:false},paymentPolicy:'manual',canAccept:true,paymentMode:'live'};
+ const ctx={document,location:{hash:'#id=abc&token=token',search:'',pathname:'/angebot.html'},history:{replaceState(){}},sessionStorage:{setItem(){}},URLSearchParams,URL,window:{},fetch:async(url,opt)=>{const route=url.split('/').pop(),body=JSON.parse(opt.body);calls.push({route,body});return {ok:true,json:async()=>route==='accept-offer'?{...q,canAccept:false,acceptance:{method:'prepayment',mailStatus:'sent'}}:q}}};
+ vm.runInNewContext(source,ctx);await new Promise(setImmediate);const get=id=>document.getElementById(id);
+ assert.equal(get('paymentArea').hidden,true);assert.equal(get('manualArea').hidden,false);assert.equal(get('invoiceOption').hidden,true);assert.equal(get('methodPrepayment').checked,true);assert.equal(get('acceptOrder').disabled,true);
+ get('manualConsent').checked=true;get('manualConsent').onchange();assert.equal(get('acceptOrder').disabled,false);
+ await get('acceptForm').onsubmit({preventDefault(){}});assert.deepEqual(calls.map(c=>c.route),['offer','accept-offer']);assert.equal(calls[1].body.method,'prepayment');assert.equal(get('manualArea').hidden,true);assert.match(get('acceptanceSummary').textContent,/Vorkasse.*Rechnung folgt/);
 });

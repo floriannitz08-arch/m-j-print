@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createShop} from './shop.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url)),origin='http://localhost:8080',password='private-test-password-'.repeat(3);
 const jpeg='data:image/jpeg;base64,/9j/2Q==';
-const sample=(revision=0)=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,catalogRevision:revision,color:0,qty:{M:2},objects:{front:[],back:[],left:[],right:[]}}]});
+const sample=(revision=0)=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'undecided',note:''},items:[{product:1,catalogRevision:revision,color:0,qty:{M:2},objects:{front:[],back:[],left:[],right:[]}}]});
 test('admin session, persistent catalog and protected order workflow',async()=>{
  const data=await fs.mkdtemp(path.join(root,'data-test-'));let app,base,cookie='',mails=[],clock=Date.now();
  const start=async()=>{const s=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:origin,ADMIN_TOKEN:password,QUOTES_ENABLED:'true'},clock:()=>clock,sendQuoteMail:async m=>mails.push(m)});app=s.app;await s.dataReady;await new Promise(r=>app.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+app.address().port};
@@ -44,7 +44,7 @@ test('admin session, persistent catalog and protected order workflow',async()=>{
   assert.equal(records.quotes.find(r=>r.id===current.submissionId).items[0].product,change.names.de);assert.equal(records.quotes.find(r=>r.id===current.submissionId).estimateCents,5180);
   assert.match(mails[1].text,/Premium-Shirt/);
   assert.equal((await call('admin/detail',{id:current.submissionId})).data.previews[0],jpeg);
-  const flow=await call('admin/workflow',{id:current.submissionId,workflow:'production',internalNote:'Druck prüfen'});assert.equal(flow.status,200);assert.equal(flow.data.workflow,'production');assert.equal(flow.data.state,'requested');assert.equal(flow.data.paid,null);
+  const flow=await call('admin/workflow',{id:current.submissionId,workflow:'in_progress',internalNote:'Druck prüfen'});assert.equal(flow.status,200);assert.equal(flow.data.workflow,'in_progress');assert.equal(flow.data.state,'requested');assert.equal(flow.data.paid,null);
   assert.equal((await call('admin/list?filter=active&q=beispiel')).data.total,1);
   assert.equal((await call('admin/workflow',{id:current.submissionId,workflow:'paid',internalNote:''})).status,400);
   const hidden=await call('admin/catalog',{...p,active:false});assert.equal(hidden.status,200);assert.doesNotMatch((await get('/')).text,/Premium-Shirt/);
@@ -53,7 +53,7 @@ test('admin session, persistent catalog and protected order workflow',async()=>{
   assert.equal((await call('admin/logout',{})).status,200);assert.equal((await call('admin/list')).status,401);cookie='';
   await login();clock+=31*60000;assert.equal((await call('admin/list')).status,401);cookie='';
   await stop();await start();await login();const saved=(await call('admin/catalog')).data.products[1];assert.equal(saved.active,false);assert.equal(saved.revision,2);assert.equal(saved.imageUrl,p.imageUrl);
-  const savedOrder=(await call('admin/detail',{id:current.submissionId})).data;assert.equal(savedOrder.workflow,'production');assert.equal(savedOrder.internalNote,'Druck prüfen');assert.equal(savedOrder.estimateCents,5180);
+  const savedOrder=(await call('admin/detail',{id:current.submissionId})).data;assert.equal(savedOrder.workflow,'in_progress');assert.equal(savedOrder.internalNote,'Druck prüfen');assert.equal(savedOrder.estimateCents,5180);
   const reset=await call('admin/catalog',{...saved,active:true,removeImage:true});assert.equal(reset.status,200);assert.equal(reset.data.product.imageUrl,null);assert.equal((await get('/'+p.imageUrl)).status,404);
  }finally{await stop();await fs.rm(data,{recursive:true,force:true})}
 });

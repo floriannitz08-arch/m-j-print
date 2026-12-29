@@ -102,13 +102,13 @@ async function prefillAccount(){
 $('savedAddress').onchange=()=>{const a=checkoutAddresses.find(v=>v.id===$('savedAddress').value);if(a)$('destination').value=a.country+', '+a.postal};
 $('delivery').onchange=()=>{const shipping=$('delivery').value==='shipping';$('savedAddressField').hidden=!shipping||!checkoutAddresses.length;$('destinationField').hidden=!shipping;$('destination').required=shipping;if(!shipping)$('destination').value=''};
 function getRequest(){
- return {format:'mj-print-quote-v2',items:checkoutItems.map(i=>cleanedProject(i.project)),customer:{name:$('buyerName').value.trim(),email:$('buyerEmail').value.trim(),company:$('buyerCompany').value.trim(),phone:$('buyerPhone').value.trim(),delivery:$('delivery').value,destination:$('delivery').value==='shipping'?$('destination').value.trim():'',note:$('buyerNote').value.trim()},consent:$('requestConsent').checked}
+ return {format:'mj-print-quote-v2',items:checkoutItems.map(i=>cleanedProject(i.project)),customer:{name:$('buyerName').value.trim(),email:$('buyerEmail').value.trim(),company:$('buyerCompany').value.trim(),phone:$('buyerPhone').value.trim(),delivery:$('delivery').value,destination:$('delivery').value==='shipping'?$('destination').value.trim():'',payment:$('buyerPayment').value||'undecided',note:$('buyerNote').value.trim()},consent:$('requestConsent').checked}
 }
 function requestFile(){if(!lastRequest)return;download(new Blob([JSON.stringify(lastRequest,null,2)],{type:'application/json'}),'mj-print-angebotsanfrage.json')}
 function mailDraft(){
  if(!lastRequest)return;
  const req=lastRequest,c=req.customer,lines=req.items.map((s,i)=>(i+1)+'. '+projSummary(s)+' | '+sizeSummary(s)+' | '+(activeViews(s).map(v=>labels[v]).join(', ')||'ohne Motiv'));
- const body=['Hallo M&J Print,','','ich bitte um ein unverbindliches Angebot für:',...lines,'','Name: '+c.name,'Firma: '+c.company,'E-Mail: '+c.email,'Lieferung: '+(c.delivery==='shipping'?'Versand '+c.destination:'Abholung in Flensburg'),'Telefon: '+c.phone,'Anmerkungen: '+c.note,'','Die gespeicherte Anfrage mit den Motiven füge ich als JSON-Datei bei.','Vielen Dank!'].join('\n');
+ const body=['Hallo M&J Print,','','ich bitte um ein unverbindliches Angebot für:',...lines,'','Name: '+c.name,'Firma: '+c.company,'E-Mail: '+c.email,'Lieferung: '+(c.delivery==='shipping'?'Versand '+c.destination:'Abholung in Flensburg'),'Telefon: '+c.phone,'Zahlungswunsch: '+({prepayment:'Vorkasse',invoice:'Rechnung',undecided:'Noch offen'}[c.payment]||'Noch offen'),'Anmerkungen: '+c.note,'','Die gespeicherte Anfrage mit den Motiven füge ich als JSON-Datei bei.','Vielen Dank!'].join('\n');
  location.href='mailto:info@mj-print.de?subject='+encodeURIComponent('Unverbindliche M&J Designstudio-Anfrage')+'&body='+encodeURIComponent(body)
 }
 $('saveRequest').onclick=requestFile;$('mailRequest').onclick=mailDraft;
@@ -148,7 +148,7 @@ $('checkoutForm').onsubmit=async e=>{
    $('offlineActions').hidden=false;return
   }
   if(!res.ok||!data.reference||data.emailSent!==true)throw Error(tr('Übertragung nicht möglich.'));
-  $('checkoutMode').textContent=tr('Vielen Dank! Deine Designanfrage wurde zum E-Mail-Versand angenommen. Wir melden uns mit einem individuellen Angebot.');$('checkoutStatus').textContent=tr('Deine Anfragenummer: ')+data.reference;$('checkoutForm').hidden=true;$('offlineActions').hidden=true;
+  $('checkoutMode').textContent=tr('Vielen Dank! Deine Designanfrage wurde zum E-Mail-Versand angenommen. Wir stimmen deine Anfrage persönlich ab und senden dir nach Freigabe ein individuelles Angebot.');$('checkoutStatus').textContent=tr('Deine Anfragenummer: ')+data.reference;$('checkoutForm').hidden=true;$('offlineActions').hidden=true;
   if(checkoutFromCart){cart=[];setEdit(null);renderCart()}lastRequest=null;lastSubmission=null;
  }catch(err){
   $('checkoutStatus').textContent=tr('Keine bestätigte Übertragung. Du kannst erneut versuchen oder die Anfrage herunterladen und per E-Mail senden. ')+(err.message||'');$('offlineActions').hidden=false
@@ -157,7 +157,7 @@ $('checkoutForm').onsubmit=async e=>{
 async function checkServer(){
  if(!/^https?:$/.test(location.protocol)||studioPreviewOnly)return;
  try{const r=await fetch(endpoint('config'),{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok||!r.headers.get('content-type')?.includes('application/json'))return;const conf=await r.json();serverAvailable=conf.quotes===true;accountFeatures=conf.accounts===true;
- if(serverAvailable){$('previewBanner').hidden=true;$('requestHelp').textContent=tr('Endpreis und Verfügbarkeit werden von M&J Print bestätigt. Bezahlt wird erst nach einem bestätigten Angebot.');renderCart();if($('checkoutDialog').open&&!submitting){$('checkoutFields').disabled=false;$('checkoutMode').textContent=tr('Deine Anfrage wird mit Designvorschauen und Originalmotiven direkt an info@mj-print.de gesendet. Kein Kauf und keine Zahlung.');$('checkoutSubmit').textContent=tr('Anfrage senden')}}
+ if(serverAvailable){$('previewBanner').hidden=true;$('requestHelp').textContent=tr('Unverbindliche Anfrage: Nach persönlicher Freigabe erhältst du ein Angebot. Nach Annahme folgt die Rechnung per E-Mail; Vorkasse oder Rechnung nach Absprache.');renderCart();if($('checkoutDialog').open&&!submitting){$('checkoutFields').disabled=false;$('checkoutMode').textContent=tr('Deine Anfrage wird mit Designvorschauen und Originalmotiven direkt an info@mj-print.de gesendet. Kein Kauf und keine Zahlung.');$('checkoutSubmit').textContent=tr('Anfrage senden')}}
 
  }catch{}
 }

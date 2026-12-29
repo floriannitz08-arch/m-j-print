@@ -7,7 +7,7 @@ import {createHmac,randomUUID} from 'node:crypto';
 import {createShop,validateQuote,estimate,describeItems} from './shop.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==';
-const sample=()=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'stripe',note:''},items:[{product:1,color:0,qty:{M:2},objects:{front:[{type:'text',x:.5,y:.5,scale:.6,rotation:0,opacity:1,flip:false,color:'#ffffff',text:'TEAM',font:'Arial',weight:'bold'}],back:[],left:[],right:[]}}]});
+const sample=()=>({submissionId:randomUUID(),previews:[jpeg],format:'mj-print-quote-v2',consent:true,customer:{name:'Beispielkunde',email:'kunde@example.invalid',company:'',delivery:'pickup',destination:'',payment:'undecided',note:''},items:[{product:1,color:0,qty:{M:2},objects:{front:[{type:'text',x:.5,y:.5,scale:.6,rotation:0,opacity:1,flip:false,color:'#ffffff',text:'TEAM',font:'Arial',weight:'bold'}],back:[],left:[],right:[]}}]});
 test('server validates cart without trusting client price and disallows invalid data',()=>{
  const raw=sample();raw.items[0].price=1;const q=validateQuote(raw);assert.equal(estimate(q.items),3590);assert.equal(q.items[0].price,undefined);
  assert.throws(()=>validateQuote({...raw,consent:false}));raw.items[0].qty.M=-1;assert.throws(()=>validateQuote(raw));
@@ -38,7 +38,7 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
  if(url.endsWith('/FAKEORDER123'))return send(ppOrder);
  throw Error('unexpected provider '+url)
  };
- const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'rk_test_fake',STRIPE_PUBLISHABLE_KEY:'pk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
+ const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',ORDER_PAYMENT_POLICY:'online',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'rk_test_fake',STRIPE_PUBLISHABLE_KEY:'pk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
  await dataReady;
  try{
   await new Promise((resolve,reject)=>{app.once('error',reject);app.listen(0,'127.0.0.1',resolve)});
@@ -125,14 +125,59 @@ test('five standard textile colours; MOQ of 10 across sizes and designs for a sp
 test('sandbox and live cannot share a persistent data directory; restricted keys supported',async()=>{
  const data=await fs.mkdtemp(path.join(root,'data-test-'));let first,second,third;
  try{
-  first=createShop({env:{DATA_DIR:data,PAYMENT_MODE:'sandbox',ADMIN_TOKEN:'b'.repeat(48),QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',STRIPE_SECRET_KEY:'rk_test_example',STRIPE_PUBLISHABLE_KEY:'pk_test_example',STRIPE_WEBHOOK_SECRET:'whsec_example'},sendQuoteMail:async()=>{}});
+  first=createShop({env:{DATA_DIR:data,PAYMENT_MODE:'sandbox',ADMIN_TOKEN:'b'.repeat(48),QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',ORDER_PAYMENT_POLICY:'online',STRIPE_SECRET_KEY:'rk_test_example',STRIPE_PUBLISHABLE_KEY:'pk_test_example',STRIPE_WEBHOOK_SECRET:'whsec_example'},sendQuoteMail:async()=>{}});
   await first.dataReady;assert.equal(first.providers.stripe,true);
   assert.equal(JSON.parse(await fs.readFile(path.join(data,'payment-environment.json'),'utf8')).mode,'sandbox');
   second=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'https://mj-print.de',PAYMENT_MODE:'live'}});
   await assert.rejects(second.dataReady,/anderen Zahlungsumgebung/);
   const marker=JSON.parse(await fs.readFile(path.join(data,'payment-environment.json'),'utf8'));assert.equal(marker.mode,'sandbox');
-  const other=path.join(data,'live');third=createShop({env:{DATA_DIR:other,PUBLIC_ORIGIN:'https://mj-print.de',PAYMENT_MODE:'live',ADMIN_TOKEN:'b'.repeat(48),QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',LIVE_PAYMENTS_CONFIRMED:'true',STRIPE_SECRET_KEY:'rk_live_example',STRIPE_PUBLISHABLE_KEY:'pk_live_example',STRIPE_WEBHOOK_SECRET:'whsec_example'},sendQuoteMail:async()=>{}});
+  const other=path.join(data,'live');third=createShop({env:{DATA_DIR:other,PUBLIC_ORIGIN:'https://mj-print.de',PAYMENT_MODE:'live',ADMIN_TOKEN:'b'.repeat(48),QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',ORDER_PAYMENT_POLICY:'online',LIVE_PAYMENTS_CONFIRMED:'true',STRIPE_SECRET_KEY:'rk_live_example',STRIPE_PUBLISHABLE_KEY:'pk_live_example',STRIPE_WEBHOOK_SECRET:'whsec_example'},sendQuoteMail:async()=>{}});
   await third.dataReady;assert.equal(third.providers.stripe,true);
   assert.equal(JSON.parse(await fs.readFile(path.join(other,'payment-environment.json'),'utf8')).mode,'live');
  }finally{await fs.rm(data,{recursive:true,force:true})}
+});
+
+test('manual approval, individual original downloads, invoice, and bank receipt; online providers stay locked',async()=>{
+ const data=await fs.mkdtemp(path.join(root,'data-test-')),admin='z'.repeat(48),origin='http://localhost:8080',mails=[];
+ const {app,dataReady,providers}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:origin,ADMIN_TOKEN:admin,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',STRIPE_SECRET_KEY:'rk_test_fake',STRIPE_PUBLISHABLE_KEY:'pk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:async()=>{throw Error('payment provider must never be reached')},sendQuoteMail:async m=>mails.push(m)});
+ await dataReady;assert.deepEqual(providers,{stripe:false,paypal:false});
+ try{
+  await new Promise(r=>app.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.address().port+'/api/studio/';
+  const call=async(route,body,auth=false)=>{const res=await fetch(base+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json',Origin:origin,'X-MJ-Quote':'1'}:{}),...(auth?{Authorization:'Bearer '+admin}:{})},...(body?{body:JSON.stringify(body)}:{})});return [res.status,await res.json()]};
+  const q=sample(),id=q.submissionId,src=jpeg;
+  q.customer.payment='prepayment';const o={type:'image',src,name:'Original logo.jpeg',aspect:1,pixelWidth:2,pixelHeight:2,x:.5,y:.5,scale:.4,rotation:22,opacity:.8};
+  q.items[0].objects.front.push(o);q.items[0].objects.back.push({...o,name:'Zweites Motiv.jpeg'});
+  assert.equal((await call('quotes',q))[0],201);
+  const detail=(await call('admin/detail',{id},true))[1];assert.equal(detail.originals.length,2);
+  assert.equal(detail.originals[0].name,o.name);assert.equal(detail.originals[0].side,'front');
+  const bytes=Buffer.from(src.split(',')[1],'base64');
+  for(const f of detail.originals){
+   assert.deepEqual(await fs.readFile(path.join(data,'originals',id,f.key+'.bin')),bytes);
+   const endpoint=base+'admin/original?id='+id+'&key='+f.key;
+   assert.equal((await fetch(endpoint)).status,401);
+   const resp=await fetch(endpoint,{headers:{Authorization:'Bearer '+admin}});assert.equal(resp.status,200);assert.match(resp.headers.get('content-disposition'),/attachment;/);assert.equal(resp.headers.get('cache-control'),'no-store');assert.deepEqual(Buffer.from(await resp.arrayBuffer()),bytes)
+  }
+  assert.equal((await call('admin/workflow',{id,workflow:'production',internalNote:''},true))[0],409);
+  const offer={id,totalCents:4990,summary:'Bestätigte T-Shirts mit Aufdruck',delivery:'Bestätigte Abholung',expiresDays:7,confirmed:true,paymentMethods:['prepayment'],paymentTerms:'Zahlung per Überweisung vor Fertigung.',approvalChannel:'email',personalApproval:true};
+  assert.equal((await call('admin/offer',{...offer,personalApproval:false},true))[0],400);
+  const [st,out]=await call('admin/offer',offer,true);assert.equal(st,200);const token=new URLSearchParams(new URL(out.url).hash.slice(1)).get('token'),publicId={id,token};
+  const pub=(await call('offer',publicId))[1];assert.equal(pub.canAccept,true);assert.equal(pub.paymentPolicy,'manual');assert.deepEqual(pub.providers,{stripe:false,paypal:false});assert.equal(pub.originals,undefined);assert.equal(pub.request,undefined);
+  assert.equal((await call('start-payment',{...publicId,provider:'stripe',accepted:true}))[0],503);
+  assert.equal((await call('accept-offer',{...publicId,method:'invoice',accepted:true}))[0],400);
+  assert.equal((await call('accept-offer',{...publicId,method:'prepayment',accepted:false}))[0],400);
+  assert.equal((await call('accept-offer',{...publicId,token:'incorrect',method:'prepayment',accepted:true}))[0],404);
+  const [acceptStatus,accepted]=await call('accept-offer',{...publicId,method:'prepayment',accepted:true});assert.equal(acceptStatus,200);assert.equal(accepted.state,'accepted');assert.equal(accepted.paid,false);assert.equal(accepted.acceptance.method,'prepayment');assert.equal(mails.length,2);assert.equal(mails[1].to.address,q.customer.email);
+  assert.equal((await call('accept-offer',{...publicId,method:'prepayment',accepted:true}))[0],200);assert.equal(mails.length,2);
+  assert.equal((await call('admin/offer',offer,true))[0],409);
+  assert.equal((await call('admin/manual-paid',{id,confirmed:true},true))[0],409);
+  assert.equal((await call('admin/invoice',{id,number:'RE-1',confirmed:true},true))[0],200);
+  assert.equal((await call('admin/workflow',{id,workflow:'production',internalNote:''},true))[0],409);
+  assert.equal((await call('admin/manual-paid',{id,confirmed:true},true))[0],200);
+  assert.equal((await call('admin/workflow',{id,workflow:'production',internalNote:''},true))[0],200);assert.equal((await call('offer',publicId))[1].paid,true);
+  const q2=sample(),id2=q2.submissionId;q2.customer.payment='invoice';assert.equal((await call('quotes',q2))[0],201);
+  assert.equal((await call('admin/offer',{...offer,id:id2,paymentMethods:['invoice'],paymentTerms:'Zahlbar nach Rechnungsversand.',approvalChannel:'phone'},true))[0],200);
+  assert.equal((await call('admin/accept',{id:id2,method:'invoice',channel:'phone',accepted:true},true))[0],200);
+  assert.equal((await call('admin/workflow',{id:id2,workflow:'production',internalNote:''},true))[0],200);
+  assert.equal((await call('admin/list?filter=accepted',undefined,true))[1].total,1);
+ }finally{if(app.listening)await new Promise(r=>app.close(r));await fs.rm(data,{recursive:true,force:true})}
 });

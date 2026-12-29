@@ -3,7 +3,7 @@
 ## Stand
 Die geschützte Angebotsseite `docs/angebot.html` verwendet Stripe Checkout Form (eingebettet, Stripe.js Dahlia). Der Anbieter zeigt die für das Geschäft, den Kunden, die Währung und das Gerät verfügbaren Zahlungsmethoden dynamisch an. PayPal bleibt zusätzlich als eigener Zahlungsanbieter erhalten. Stripe-Zahlungen sind auf GitHub Pages nicht funktionsfähig; der Node-Server mit privater Konfiguration ist erforderlich.
 
-Die Startseiten DE/EN/DA zeigen ausschließlich die geplanten Zahlungsmöglichkeiten Visa, Mastercard, American Express, PayPal, Klarna, Apple Pay und Google Pay. Amazon Pay, SEPA-Lastschrift, Link, iDEAL, Bancontact und EPS werden dort nicht aufgeführt. Die Darstellung bedeutet keine Freischaltung.
+Die Startseiten DE/EN/DA zeigen derzeit nur Vorkasse (Banküberweisung) und Kauf auf Rechnung nach persönlicher Freigabe. Stripe und PayPal bleiben im Code für später vorbereitet, aber sämtliche Onlinezahlungen sind durch `ORDER_PAYMENT_POLICY=manual` und `PAYMENTS_ENABLED=false` standardmäßig deaktiviert. Onlinezahlungs-Tests ausschließlich in einer separaten Sandbox mit explizitem `ORDER_PAYMENT_POLICY=online` ausführen.
 
 ## Vor dem ersten Test
 - Node-Hosting (z. B. IONOS VPS mit Node.js 24+) mit HTTPS und dauerhafter privater Speicherung bereitstellen. Domain/DNS erst nach Tests umstellen.
@@ -13,7 +13,7 @@ Die Startseiten DE/EN/DA zeigen ausschließlich die geplanten Zahlungsmöglichke
 - Im Stripe-Dashboard im Testmodus einen möglichst eingeschränkten geheimen Testschlüssel (rk_test_; alternativ sk_test_), den veröffentlichbaren Testschlüssel (pk_test_) und das separate Webhook-Signing-Secret (whsec_) konfigurieren: `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`.
 - Test-Webhook (Snapshot-Ereignisse): `POST /api/studio/stripe-webhook` an der HTTPS-Origin. Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
 - Im [Stripe-Dashboard](https://dashboard.stripe.com/settings/payment_methods) die gewünschten unterstützten Zahlungsarten aktivieren. Stripe entscheidet über die konkrete Anzeige; länder-, betrags-, währungs-, geräte- und geschäftsabhängige Voraussetzungen beachten. Bei Bedarf Zahlungsdomains registrieren und Wallets testen. PayPal separat konfigurieren.
-- In der privaten Testumgebung: `QUOTES_ENABLED=true`, `PAYMENTS_ENABLED=true`, `PAYMENT_MODE=sandbox`, `LIVE_PAYMENTS_CONFIRMED=false`. Start: `node --env-file=server/.env server/shop.mjs`.
+- In der privaten Testumgebung: `QUOTES_ENABLED=true`, `ORDER_PAYMENT_POLICY=online`, `PAYMENTS_ENABLED=true`, `PAYMENT_MODE=sandbox`, `LIVE_PAYMENTS_CONFIRMED=false`. Start: `node --env-file=server/.env server/shop.mjs`.
 
 ## Angebots-Checkout
 Der Server berechnet keine Preise aus Client-Daten, sondern verwendet den bestätigten EUR-Gesamtpreis des Angebots inklusive vereinbarter Kosten. Er erstellt eine einmalige Stripe Checkout Session mit API-Version `2026-03-25.dahlia`, `ui_mode=form`, `mode=payment`, `billing_address_collection=auto`, deaktivierter Telefonnummernerfassung und automatischer Steuerberechnung, `submit_type=auto`, `integration_identifier=custom_embedded_web_0001`. Das Formular verwendet das bereitgestellte Stripe-Erscheinungsbild und Layout `expanded`.

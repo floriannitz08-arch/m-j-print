@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID,randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {createCatalog} from './catalog.mjs';
 import {createAccounts} from './accounts.mjs';
-import {createQuoteMailer,validatePreviews,buildQuoteMail} from './quote-mail.mjs';
+import {createQuoteMailer,validatePreviews,buildQuoteMail,buildAcceptanceMail} from './quote-mail.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const names=['Tanktop','T-Shirt','Longsleeve','Pullover','Hoodie','Poloshirt'];
@@ -32,7 +32,7 @@ export function validateQuote(raw){
  assert(raw.consent===true,'Bitte Datenschutzhinweise bestätigen.');
  const b=raw.customer||{},customer={name:clean(b.name,120),email:clean(b.email,200),company:clean(b.company,160),phone:clean(b.phone,60),delivery:b.delivery,destination:clean(b.destination,140),note:clean(b.note,1000),payment:b.payment||'undecided'};
  assert(customer.name&&emailOk(customer.email),'Name oder E-Mail ungültig.');
- assert(['pickup','shipping'].includes(customer.delivery)&&(['stripe','paypal','undecided'].includes(customer.payment)),'Ungültige Liefer- oder Zahlungsoption.');
+ assert(['pickup','shipping'].includes(customer.delivery)&&(['prepayment','invoice','stripe','paypal','undecided'].includes(customer.payment)),'Ungültige Liefer- oder Zahlungsoption.');
  if(customer.delivery==='shipping')assert(customer.destination,'Versandziel fehlt.');else customer.destination='';
  const items=raw.items.map(p=>{
   assert(p&&Number.isInteger(p.product)&&p.product>=0&&p.product<names.length&&Number.isInteger(p.color)&&p.color>=0&&p.color<colors.length,'Ungültiges Produkt.');
@@ -85,13 +85,20 @@ export function validateQuote(raw){
 }
 export const describeItems=items=>items.map(p=>({product:names[p.product],color:isSpecialColor(p)?specialName(p)+' (Sonderfarbe auf Anfrage)':colors[p.color],special:isSpecialColor(p),sizes:Object.entries(p.qty).filter(([,n])=>n>0).map(([k,n])=>k+': '+n).join(', '),quantity:Object.values(p.qty).reduce((a,c)=>a+c,0),positions:sides.filter(v=>p.objects[v]?.length)}));
 export const estimate=items=>items.reduce((sum,p)=>sum+priceGuide[p.product]*Object.values(p.qty).reduce((a,c)=>a+c,0),0);
-function validateOffer(raw,now=Date.now()){
+function validateOffer(raw,now=Date.now(),manual=true){
  assert(raw&&Number.isInteger(raw.totalCents)&&raw.totalCents>=100&&raw.totalCents<=5000000,'Bestätigten Gesamtpreis in Cent angeben.');
  const summary=clean(raw.summary,2400),delivery=clean(raw.delivery,800),expiresDays=Number(raw.expiresDays||7);
  assert(summary.length>=10&&delivery.length>=5,'Leistungsumfang und Lieferung müssen bestätigt sein.');
  assert(Number.isInteger(expiresDays)&&expiresDays>=1&&expiresDays<=30,'Gültigkeit: 1–30 Tage.');
  assert(raw.confirmed===true,'Preis, Steuern, Umfang, Textilverfügbarkeit und Versand bestätigen.');
- return {totalCents:raw.totalCents,currency:'EUR',summary,delivery,expiresAt:new Date(now+expiresDays*86400000).toISOString()}
+ const base={totalCents:raw.totalCents,currency:'EUR',summary,delivery,expiresAt:new Date(now+expiresDays*86400000).toISOString()};
+ if(!manual)return {...base,policy:'online'};
+ const methods=raw.paymentMethods;
+ assert(Array.isArray(methods)&&methods.length>=1&&methods.length<=2&&new Set(methods).size===methods.length&&methods.every(v=>['prepayment','invoice'].includes(v)),'Vorkasse oder Rechnung freigeben.');
+ const paymentTerms=clean(raw.paymentTerms,2400);
+ assert(['email','phone'].includes(raw.approvalChannel)&&raw.personalApproval===true,'Persönliche Freigabe per E-Mail oder Telefon dokumentieren.');
+ assert(paymentTerms.length>=10,'Zahlungsbedingungen und vereinbarte Hinweise angeben.');
+ return {...base,policy:'manual',paymentMethods:methods,paymentTerms,approvalChannel:raw.approvalChannel}
 }
 const noCache={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8',...noCache});res.end(JSON.stringify(body))}
@@ -114,7 +121,9 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
  const quoteMailer=createQuoteMailer({env,sendMail:sendQuoteMail,wanted:quoteWanted});
  assert(!env.PAYMENT_MODE||['sandbox','live'].includes(env.PAYMENT_MODE),'PAYMENT_MODE muss sandbox oder live sein.',500);
  const live=env.PAYMENT_MODE==='live',paymentMode=live?'live':'sandbox';
- const paymentGate=quoteWanted&&env.PAYMENTS_ENABLED==='true'&&(!live||(env.LIVE_PAYMENTS_CONFIRMED==='true'&&parsed.protocol==='https:'));
+ assert(!env.ORDER_PAYMENT_POLICY||['manual','online'].includes(env.ORDER_PAYMENT_POLICY),'ORDER_PAYMENT_POLICY muss manual oder online sein.',500);
+ const manual=env.ORDER_PAYMENT_POLICY!=='online',paymentPolicy=manual?'manual':'online';
+ const paymentGate=!manual&&quoteWanted&&env.PAYMENTS_ENABLED==='true'&&(!live||(env.LIVE_PAYMENTS_CONFIRMED==='true'&&parsed.protocol==='https:'));
  const stripeKey=String(env.STRIPE_SECRET_KEY||''),stripeWebhook=String(env.STRIPE_WEBHOOK_SECRET||'');
  const stripePublishable=String(env.STRIPE_PUBLISHABLE_KEY||'');
  const stripeEnabled=paymentGate&&(stripeKey.startsWith(live?'sk_live_':'sk_test_')||stripeKey.startsWith(live?'rk_live_':'rk_test_'))&&stripePublishable.startsWith(live?'pk_live_':'pk_test_')&&stripeWebhook.startsWith('whsec_');
@@ -150,18 +159,36 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
  const orderPath=id=>{assert(idOk(id),'Anfrage nicht gefunden.',404);return path.join(data,id+'.json')};
  async function load(id){await dataReady;try{return JSON.parse(await fs.readFile(orderPath(id),'utf8'))}catch(err){if(err.code==='ENOENT')throw Object.assign(new Error('Anfrage nicht gefunden.'),{status:404});throw err}}
  async function save(record){await dataReady;const p=orderPath(record.id),tmp=p+'.'+randomBytes(8).toString('hex')+'.tmp';await fs.writeFile(tmp,JSON.stringify(record),{mode:0o600,flag:'wx'});await fs.rename(tmp,p)}
+ function originals(r){
+  const files=[];
+  for(const [itemIndex,item] of r.request.items.entries())for(const side of sides)for(const [layerIndex,o] of item.objects[side].entries()){
+   if(o.type!=='image')continue;
+   const m=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(o.src);if(!m)continue;
+   const key=(itemIndex+1)+'-'+side+'-'+(layerIndex+1),ext=m[1]==='jpeg'?'jpg':m[1],safe=(o.name||'Motiv').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,90)||'Motiv';
+   files.push({key,filename:key+'-'+safe+'.'+ext,name:o.name,itemIndex,side,width:o.pixelWidth,height:o.pixelHeight,bytes:Buffer.from(m[2],'base64')})
+  }return files
+ }
+ const originalPath=(id,key)=>path.join(data,'originals',id,key+'.bin');
+ async function persistOriginals(r){
+  const files=originals(r);if(!files.length)return;
+  await fs.mkdir(path.join(data,'originals',r.id),{recursive:true,mode:0o700});
+  for(const f of files){const dest=originalPath(r.id,f.key),tmp=dest+'.'+randomBytes(8).toString('hex')+'.tmp';await fs.writeFile(tmp,f.bytes,{mode:0o600,flag:'wx'});await fs.rename(tmp,dest)}
+ }
  async function lock(id,fn){const previous=locks.get(id)||Promise.resolve();let release;const current=new Promise(r=>release=r);locks.set(id,current);await previous;try{return await fn()}finally{release();if(locks.get(id)===current)locks.delete(id)}}
  function admin(req){assert(strongAdmin,'Verwaltung nicht konfiguriert.',503);if(eq(req.headers.authorization||'','Bearer '+adminKey))return;assert(session(req),'Nicht autorisiert.',401);if(req.method!=='GET'&&req.method!=='HEAD')adminOrigin(req)}
  function authorize(record,token){assert(record.offer&&typeof token==='string'&&eq(hash(token),record.offer.tokenHash),'Angebot nicht gefunden.',404)}
  const canPay=r=>r.state==='offered'&&new Date(r.offer.expiresAt).getTime()>clock()&&!r.paid&&!['pending','failed','expired'].includes(r.payment?.status);
- function publicOffer(r){return {reference:r.reference,state:r.state,paid:!!r.paid,items:r.itemDescriptions||describeItems(r.request.items),offer:{totalCents:r.offer.totalCents,currency:'EUR',summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt},providers:canPay(r)?providers:{stripe:false,paypal:false},paymentProvider:r.payment?.provider||null,paymentState:r.payment?.status||null,paymentMode}}
- function adminRecord(r,detail=false){return {id:r.id,reference:r.reference,state:r.state,emailStatus:r.emailStatus||'legacy',createdAt:r.createdAt,customer:r.request.customer,items:r.itemDescriptions||describeItems(r.request.items),estimateCents:r.estimateCents??estimate(r.request.items),workflow:r.workflow||'new',paymentState:r.payment?.status||null,offer:r.offer?{totalCents:r.offer.totalCents,summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt}:null,paymentProvider:r.payment?.provider||null,paymentMode,paid:r.paid||null,...(detail?{request:r.request,previews:r.previews||[],internalNote:r.internalNote||''}: {})}}
+ const validOffer=r=>r.state==='offered'&&new Date(r.offer.expiresAt).getTime()>clock()&&!r.payment&&!r.acceptance&&!r.paid;
+ const manualOffer=r=>r.offer?.policy==='manual';
+ function publicOffer(r){return {reference:r.reference,state:r.state,paid:!!r.paid,items:r.itemDescriptions||describeItems(r.request.items),offer:{totalCents:r.offer.totalCents,currency:'EUR',summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt,paymentMethods:r.offer.paymentMethods||[],paymentTerms:r.offer.paymentTerms||''},paymentPolicy:manualOffer(r)?'manual':paymentPolicy,canAccept:manual&&manualOffer(r)&&validOffer(r)&&quoteMailer.enabled,acceptance:r.acceptance?{method:r.acceptance.method,at:r.acceptance.at,mailStatus:r.acceptance.mailStatus}:null,invoiceSent:!!r.invoice,providers:!manualOffer(r)&&canPay(r)?providers:{stripe:false,paypal:false},paymentProvider:r.payment?.provider||null,paymentState:r.payment?.status||null,paymentMode}}
+ function adminRecord(r,detail=false){return {id:r.id,reference:r.reference,state:r.state,emailStatus:r.emailStatus||'legacy',createdAt:r.createdAt,customer:r.request.customer,items:r.itemDescriptions||describeItems(r.request.items),estimateCents:r.estimateCents??estimate(r.request.items),workflow:r.workflow||'new',paymentPolicy,acceptance:r.acceptance||null,invoice:r.invoice||null,paymentState:r.payment?.status||null,offer:r.offer?{totalCents:r.offer.totalCents,summary:r.offer.summary,delivery:r.offer.delivery,expiresAt:r.offer.expiresAt,policy:r.offer.policy||'online',paymentMethods:r.offer.paymentMethods||[],paymentTerms:r.offer.paymentTerms||'',approvalChannel:r.offer.approvalChannel||null}:null,paymentProvider:r.payment?.provider||null,paymentMode,paid:r.paid||null,...(detail?{request:r.request,previews:r.previews||[],originals:originals(r).map(({bytes,...f})=>({...f,size:bytes.length})),internalNote:r.internalNote||''}: {})}}
  async function providerJson(url,options){let response;try{response=await fetchImpl(url,{...options,signal:AbortSignal.timeout(20000)})}catch{throw Object.assign(new Error('Zahlungsdienst nicht erreichbar; nichts erneut auslösen, Status prüfen.'),{status:502})}let j;try{j=await response.json()}catch{throw Object.assign(new Error('Ungültige Antwort des Zahlungsdienstes.'),{status:502})}assert(response.ok,'Zahlungsdienst konnte den Vorgang nicht bestätigen. Bitte Status prüfen.',502);return j}
  const stripeReq=(resource,form,key)=>providerJson('https://api.stripe.com/v1/'+resource,{method:form?'POST':'GET',headers:{Authorization:'Bearer '+stripeKey,'Stripe-Version':'2026-03-25.dahlia',...(form?{'Content-Type':'application/x-www-form-urlencoded'}:{}),...(key?{'Idempotency-Key':key}:{})},...(form?{body:new URLSearchParams(form)}:{})});
  async function paypalToken(){const r=await providerJson(paypalBase+'/v1/oauth2/token',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(env.PAYPAL_CLIENT_ID+':'+env.PAYPAL_CLIENT_SECRET).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'});assert(r.access_token,'PayPal-Authentifizierung fehlgeschlagen.',502);return r.access_token}
  async function pp(resource,method='GET',body,key){const token=await paypalToken();return providerJson(paypalBase+'/v2/checkout/orders'+resource,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(key?{'PayPal-Request-Id':key}:{})},...(body?{body:JSON.stringify(body)}:{})})}
  function returnURL(r,token,provider){return origin+'/angebot.html?return='+provider+'&id='+encodeURIComponent(r.id)}
  async function createPayment(r,token,provider){
+  assert(!manual&&!manualOffer(r),'Onlinezahlungen sind deaktiviert. Zahlung nur nach persönlicher Freigabe per Vorkasse oder Rechnung.',503);
   assert(canPay(r),'Angebot nicht mehr gültig, Zahlung bereits in Bearbeitung oder abgeschlossen.',409);assert(providers[provider],'Zahlungsart ist nicht freigeschaltet.',503);
   // One provider attempt per offer prevents overlapping charges. Keep retries idempotent.
   if(r.payment){assert(r.payment.mode===paymentMode,'Zahlung gehört zu einer anderen Umgebung.',409);assert(r.payment.provider===provider,'Eine andere Zahlungsart wurde bereits gestartet. Bitte M&J Print kontaktieren.',409)}
@@ -201,6 +228,18 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
   r.payment.externalId=order.id;const link=order.links?.find(v=>v.rel==='approve'||v.rel==='payer-action')?.href;assert(link,'PayPal-Freigabelink fehlt.',502);
   r.payment.url=checkoutUrl(link,'paypal');await save(r);
   return {url:r.payment.url}
+ }
+ async function acceptManual(r,b,channel='online'){
+  assert(manual&&manualOffer(r),'Dieses Angebot wurde noch nicht für Vorkasse oder Rechnung freigegeben.',409);
+  assert(b.accepted===true&&r.offer.paymentMethods.includes(b.method),'Bitte gültige Zahlungsart auswählen und den Auftrag bestätigen.');
+  if(r.acceptance){assert(r.acceptance.method===b.method,'Das Angebot wurde bereits mit einer anderen Zahlungsart angenommen.',409);return}
+  assert(validOffer(r),'Angebot ist abgelaufen, wurde bereits angenommen oder Zahlung wurde gestartet.',409);
+  assert(channel!=='online'||quoteMailer.enabled,'Bestätigung per E-Mail derzeit nicht möglich. Bitte M&J Print kontaktieren.',503);
+  r.acceptance={method:b.method,channel,at:new Date(clock()).toISOString(),totalCents:r.offer.totalCents,currency:'EUR',mailStatus:'pending'};
+  r.paymentMode=paymentMode;r.state='accepted';await save(r);
+  try{await quoteMailer.send(buildAcceptanceMail(r));r.acceptance.mailStatus='sent'}
+  catch{r.acceptance.mailStatus='failed';console.error('Order confirmation email not confirmed: '+r.reference)}
+  await save(r)
  }
  async function markPaid(r,provider,transaction){if(r.paid)return;if(r.state==='offered'){r.paid={provider,mode:paymentMode,transaction,at:new Date(clock()).toISOString(),totalCents:r.offer.totalCents};r.state='paid';await save(r)}}
  function checkStripe(r,s){assert(s.id===r.payment.externalId&&s.client_reference_id===r.id&&s.metadata?.quote_id===r.id&&s.amount_total===r.offer.totalCents&&s.currency==='eur'&&s.livemode===live,'Stripe-Zahlungsdaten stimmen nicht mit dem Angebot überein.',409);return s.payment_status==='paid'&&s.status==='complete'}
@@ -263,14 +302,14 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
    if(req.method!=='GET'&&req.method!=='HEAD'){
     assert(!req.headers.origin||eq(req.headers.origin,origin),'Unzulässige Herkunft.',403)
    }
-   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes:quoteMailer.enabled,providers,accounts:accounts.enabled,paymentMode});
+   if(req.method==='GET'&&route==='/api/studio/config')return json(res,200,{quotes:quoteMailer.enabled,providers,accounts:accounts.enabled,paymentMode,paymentPolicy});
    if(route==='/api/studio/quotes'&&req.method==='POST'){
     assert(quoteMailer.enabled,'Online-Anfragen und E-Mail-Versand noch nicht freigeschaltet.',503);
     assert(eq(req.headers.origin,origin)&&req.headers['x-mj-quote']==='1','Unzulässige Herkunft.',403);
     throttle(req,'quote',8,3600000);
     const raw=await bodyJSON(req),id=raw.submissionId;
     assert(idOk(id),'Ungültige Anfragenummer.');
-    const request=validateQuote(raw),previews=validatePreviews(raw.previews,request.items.length),fingerprint=hash(JSON.stringify(raw)),reference='MJ-'+id.slice(0,8).toUpperCase();
+    const request=validateQuote(raw);assert(!manual||['prepayment','invoice','undecided'].includes(request.customer.payment),'Es stehen nur Vorkasse und Rechnung nach persönlicher Freigabe zur Verfügung.');const previews=validatePreviews(raw.previews,request.items.length),fingerprint=hash(JSON.stringify(raw)),reference='MJ-'+id.slice(0,8).toUpperCase();
     return await lock(id,async()=>{
      let record;try{record=await load(id)}catch(err){if(err.status!==404)throw err}
      if(record){
@@ -290,7 +329,7 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
      }
      record={id,reference,fingerprint,itemDescriptions:descriptions,estimateCents,workflow:'new',createdAt:new Date(clock()).toISOString(),state:'requested',request,previews,emailStatus:'pending',offer:null,payment:null,paid:null};
      const message=buildQuoteMail(record,descriptions);
-     await save(record);
+     await persistOriginals(record);await save(record);
      try{accounts.linkQuote(req,id,request.customer.email)}catch{console.error('Could not link saved quote to customer account.')}
      try{await quoteMailer.send(message)}catch{record.emailStatus='failed';await save(record);console.error('Quote email delivery not confirmed: '+reference);return json(res,502,{reference,emailSent:false,saved:true,error:'Die Anfrage wurde gespeichert, der E-Mail-Versand konnte nicht bestätigt werden. Bitte M&J Print mit dieser Referenz kontaktieren.'})}
      record.emailStatus='sent';await save(record);return json(res,201,{reference,emailSent:true})
@@ -312,29 +351,56 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
     for(const n of files)records.push(adminRecord(await load(n.slice(0,-5))));
     records.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
     const query=(url.searchParams.get('q')||'').trim().slice(0,120).toLowerCase(),filter=url.searchParams.get('filter')||'all',page=Math.max(1,Math.min(100000,Math.floor(Number(url.searchParams.get('page'))||1))),limit=50;
-    const counts={all:records.length,new:records.filter(r=>r.workflow==='new').length,paid:records.filter(r=>r.paid).length,active:records.filter(r=>!['new','completed'].includes(r.workflow)).length};
-    const found=records.filter(r=>(filter==='all'||(filter==='paid'?!!r.paid:filter==='active'?!['new','completed'].includes(r.workflow):r.workflow===filter))&&(!query||[r.reference,r.customer.name,r.customer.email,r.customer.company,...r.items.map(i=>i.product)].some(v=>String(v||'').toLowerCase().includes(query))));
-    return json(res,200,{quotes:found.slice((page-1)*limit,page*limit),total:found.length,page,pages:Math.max(1,Math.ceil(found.length/limit)),counts,paymentMode})
+    const counts={all:records.length,new:records.filter(r=>r.workflow==='new').length,accepted:records.filter(r=>r.acceptance&&!r.paid).length,paid:records.filter(r=>r.paid).length,active:records.filter(r=>!['new','completed'].includes(r.workflow)).length};
+    const found=records.filter(r=>(filter==='all'||(filter==='paid'?!!r.paid:filter==='accepted'?!!r.acceptance&&!r.paid:filter==='active'?!['new','completed'].includes(r.workflow):r.workflow===filter))&&(!query||[r.reference,r.customer.name,r.customer.email,r.customer.company,...r.items.map(i=>i.product)].some(v=>String(v||'').toLowerCase().includes(query))));
+    return json(res,200,{quotes:found.slice((page-1)*limit,page*limit),total:found.length,page,pages:Math.max(1,Math.ceil(found.length/limit)),counts,paymentMode,paymentPolicy})
    }
    if(route==='/api/studio/admin/workflow'&&req.method==='POST'){
     admin(req);const b=await bodyJSON(req,8192);assert(idOk(b.id)&&['new','in_progress','production','ready','shipped','completed'].includes(b.workflow),'Ungültiger Bearbeitungsstatus.');
     assert(typeof b.internalNote==='string'&&b.internalNote.length<=2000,'Notiz ist zu lang.');
-    return await lock(b.id,async()=>{const r=await load(b.id);r.workflow=b.workflow;r.internalNote=b.internalNote.trim();r.updatedAt=new Date(clock()).toISOString();await save(r);return json(res,200,adminRecord(r,true))})
+    return await lock(b.id,async()=>{const r=await load(b.id);if((manual||manualOffer(r))&&['production','ready','shipped','completed'].includes(b.workflow)){assert(r.acceptance||r.paid,'Auftrag ist noch nicht angenommen.',409);assert(r.acceptance?.method!=='prepayment'||r.paid,'Bei Vorkasse muss der vollständige Geldeingang bestätigt sein.',409)}r.workflow=b.workflow;r.internalNote=b.internalNote.trim();r.updatedAt=new Date(clock()).toISOString();await save(r);return json(res,200,adminRecord(r,true))})
+   }
+   if(route==='/api/studio/admin/original'&&req.method==='GET'){
+    admin(req);const id=url.searchParams.get('id'),key=url.searchParams.get('key');const r=await load(id),f=originals(r).find(v=>v.key===key);assert(f,'Motiv nicht gefunden.',404);
+    // Existing requests retain original bytes in the project; recover older files without re-encoding.
+    let bytes;try{bytes=await fs.readFile(originalPath(id,f.key))}catch(e){if(e.code!=='ENOENT')throw e;bytes=f.bytes}
+    assert(bytes.equals(f.bytes),'Originaldatei stimmt nicht mit der gespeicherten Anfrage überein.',500);
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+f.filename+'"','Content-Length':bytes.length,...noCache});return res.end(bytes)
    }
    if(route==='/api/studio/admin/detail'&&req.method==='POST'){
     admin(req);const {id}=await bodyJSON(req,4096);return json(res,200,adminRecord(await load(id),true))
    }
    if(route==='/api/studio/admin/offer'&&req.method==='POST'){
     admin(req);const b=await bodyJSON(req,16384);assert(idOk(b.id),'Ungültige Anfrage.',404);
-    return await lock(b.id,async()=>{const r=await load(b.id);assert(r.state==='requested'||(r.state==='offered'&&!r.payment),'Angebot kann nach Zahlungsstart nicht ohne manuelle Prüfung geändert werden.',409);const offer=validateOffer(b,clock()),token=randomBytes(32).toString('base64url');r.offer={...offer,tokenHash:hash(token)};r.state='offered';await save(r);return json(res,200,{reference:r.reference,url:origin+'/angebot.html#id='+encodeURIComponent(r.id)+'&token='+encodeURIComponent(token)})})
+    return await lock(b.id,async()=>{const r=await load(b.id);assert(r.state==='requested'||(r.state==='offered'&&!r.payment&&!r.acceptance),'Angebot kann nach Zahlungsstart nicht ohne manuelle Prüfung geändert werden.',409);const offer=validateOffer(b,clock(),manual),token=randomBytes(32).toString('base64url');r.offer={...offer,tokenHash:hash(token)};r.state='offered';await save(r);return json(res,200,{reference:r.reference,url:origin+'/angebot.html#id='+encodeURIComponent(r.id)+'&token='+encodeURIComponent(token)})})
+   }
+   if(route==='/api/studio/admin/accept'&&req.method==='POST'){
+    admin(req);const b=await bodyJSON(req,8192);assert(idOk(b.id)&&['email','phone'].includes(b.channel),'Annahme per E-Mail oder Telefon dokumentieren.');
+    return await lock(b.id,async()=>{const r=await load(b.id);await acceptManual(r,b,b.channel);return json(res,200,adminRecord(r,true))})
+   }
+   if(route==='/api/studio/admin/invoice'&&req.method==='POST'){
+    admin(req);const b=await bodyJSON(req,8192);assert(idOk(b.id)&&b.confirmed===true,'Rechnungsversand ausdrücklich bestätigen.');
+    const number=clean(b.number,80),dueDate=clean(b.dueDate,10);
+    assert(number&&number.length<=80&&(!dueDate||(/^\d{4}-\d{2}-\d{2}$/.test(dueDate)&&!Number.isNaN(Date.parse(dueDate))&&new Date(dueDate).toISOString().slice(0,10)===dueDate)),'Gültige Rechnungsnummer und ggf. Fälligkeitsdatum eingeben.');
+    return await lock(b.id,async()=>{const r=await load(b.id);assert(r.acceptance&&manualOffer(r)&&!r.payment&&!r.paid,'Rechnung erst nach bestätigter Angebotsannahme dokumentieren.',409);
+     if(r.invoice){assert(r.invoice.number===number&&r.invoice.dueDate===dueDate,'Rechnungsversand wurde bereits dokumentiert. Bitte intern prüfen.',409)}
+     else{r.invoice={number,dueDate,sentAt:new Date(clock()).toISOString()};await save(r)}
+     return json(res,200,adminRecord(r,true))})
+   }
+   if(route==='/api/studio/admin/manual-paid'&&req.method==='POST'){
+    admin(req);const b=await bodyJSON(req,8192);assert(idOk(b.id)&&b.confirmed===true,'Vollständigen Geldeingang ausdrücklich bestätigen.');
+    return await lock(b.id,async()=>{const r=await load(b.id);assert(r.acceptance&&r.invoice&&manualOffer(r)&&!r.payment,'Rechnung und Angebotsannahme fehlen.',409);
+     if(!r.paid){r.paid={provider:'manual',method:r.acceptance.method,mode:paymentMode,totalCents:r.offer.totalCents,at:new Date(clock()).toISOString()};r.state='paid';await save(r)}
+     return json(res,200,adminRecord(r,true))})
    }
    if(route==='/api/studio/admin/reconcile'&&req.method==='POST'){
     admin(req);const {id}=await bodyJSON(req,4096);assert(idOk(id),'Ungültige Anfrage.',404);return await lock(id,async()=>{const r=await load(id);await reconcile(r);return json(res,200,adminRecord(r))})
    }
-   if(['/api/studio/offer','/api/studio/start-payment','/api/studio/confirm-payment'].includes(route)&&req.method==='POST'){
+   if(['/api/studio/offer','/api/studio/accept-offer','/api/studio/start-payment','/api/studio/confirm-payment'].includes(route)&&req.method==='POST'){
     throttle(req,'offer',45,60000);const b=await bodyJSON(req,8192);assert(idOk(b.id),'Angebot nicht gefunden.',404);
     return await lock(b.id,async()=>{const r=await load(b.id);authorize(r,b.token);
      if(route.endsWith('/offer'))return json(res,200,publicOffer(r));
+     if(route.endsWith('/accept-offer')){await acceptManual(r,b);return json(res,200,publicOffer(r))}
      if(route.endsWith('/start-payment')){assert(b.accepted===true&&['stripe','paypal'].includes(b.provider),'Kaufbestätigung fehlt.');const checkout=await createPayment(r,b.token,b.provider);return json(res,200,checkout)}
      await reconcile(r,{capture:b.capture===true});return json(res,200,publicOffer(r))
     })

@@ -10,11 +10,26 @@
   const res=await fetch('api/studio/'+route,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({id,token,...body})});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Angebot konnte nicht abgerufen werden.');return data
  }
- function controls(){const allow=quote&&!quote.paid&&!busy&&!mounted&&$('purchaseConsent').checked;for(const [id,p] of [['payStripe','stripe'],['payPaypal','paypal']])$(id).disabled=!(allow&&quote.providers[p]&&(!quote.paymentProvider||quote.paymentProvider===p));$('purchaseConsent').disabled=busy||mounted;$('refreshPayment').disabled=busy}
+ function controls(){const allow=quote&&!quote.paid&&!busy&&!mounted&&$('purchaseConsent').checked;for(const [id,p] of [['payStripe','stripe'],['payPaypal','paypal']])$(id).disabled=!(allow&&quote.providers[p]&&(!quote.paymentProvider||quote.paymentProvider===p));$('purchaseConsent').disabled=busy||mounted;$('refreshPayment').disabled=busy;$('acceptOrder').disabled=busy||!quote?.canAccept||!$('manualConsent').checked||!($('methodPrepayment').checked||$('methodInvoice').checked)}
  function clearForm(){if(form){try{form.destroy()}catch{}form=null}mounted=false;$('checkout-form').replaceChildren();$('checkout-form').hidden=true}
  function render(q){
   quote=q;$('offerContent').hidden=false;$('reference').textContent='Angebot '+q.reference;$('itemList').replaceChildren();for(const item of q.items){const li=document.createElement('li');li.textContent=item.product+' · '+item.color+' · '+item.quantity+' Stück\n'+item.sizes;$('itemList').append(li)}
   $('summary').textContent=q.offer.summary;$('deliveryText').textContent=q.offer.delivery;$('expires').textContent='Gültig bis '+new Date(q.offer.expiresAt).toLocaleString('de-DE');$('total').textContent=currency(q.offer.totalCents);
+  const manual=q.paymentPolicy==='manual';
+  $('manualTerms').hidden=!manual||!q.offer.paymentTerms;$('manualTermsText').textContent=q.offer.paymentTerms||'';
+  $('manualArea').hidden=!manual||!q.canAccept;$('acceptanceSummary').hidden=!manual||!q.acceptance;
+  if(manual){
+   const methods=q.offer.paymentMethods||[],pre=methods.includes('prepayment'),inv=methods.includes('invoice');
+   $('prepaymentOption').hidden=!pre;$('invoiceOption').hidden=!inv;$('methodPrepayment').disabled=!pre;$('methodInvoice').disabled=!inv;
+   if(!pre)$('methodPrepayment').checked=false;if(!inv)$('methodInvoice').checked=false;
+   if(!$('methodPrepayment').checked&&!$('methodInvoice').checked){$('methodPrepayment').checked=pre;$('methodInvoice').checked=!pre&&inv}
+   $('paymentArea').hidden=true;$('refreshPayment').hidden=true;clearForm();
+   const test=q.paymentMode==='sandbox'?'Testumgebung – keine echte Bestellung. ':'';
+   status(test+(q.paid?'Geldeingang bestätigt. Vielen Dank!':q.acceptance?'Deine Bestellung wurde angenommen.':q.canAccept?'Bitte prüfe dein Angebot und wähle eine freigegebene Zahlungsart.':'Dieses Angebot ist nicht zur Annahme verfügbar. Bitte kontaktiere M&J Print.'));
+   $('acceptanceSummary').textContent=q.acceptance?'Zahlungsart: '+(q.acceptance.method==='prepayment'?'Vorkasse':'Rechnung')+(q.invoiceSent?' · Rechnung versendet':' · Rechnung folgt separat per E-Mail')+(q.paid?' · Geldeingang bestätigt':''):'';
+   $('paymentStatus').textContent=q.acceptance?.mailStatus==='failed'?'Bestellung gespeichert. E-Mail-Bestätigung nicht bestätigt; bitte M&J Print kontaktieren.':'';
+   controls();return
+  }
   const any=q.providers.stripe||q.providers.paypal;$('paymentArea').hidden=q.paid||!any;$('refreshPayment').hidden=q.paid||!q.paymentProvider;
   $('payStripe').hidden=!q.providers.stripe||!!(q.paymentProvider&&q.paymentProvider!=='stripe');$('payPaypal').hidden=!q.providers.paypal||!!(q.paymentProvider&&q.paymentProvider!=='paypal');
   if(q.paid||!any)clearForm();
@@ -61,6 +76,8 @@
   finally{busy=false;controls()}
  }
  async function refresh(capture=false){if(busy)return;busy=true;controls();try{render(await call('confirm-payment',{capture}))}catch(e){$('paymentStatus').textContent=e.message}finally{busy=false;controls()}}
+ $('manualConsent').onchange=controls;$('methodPrepayment').onchange=controls;$('methodInvoice').onchange=controls;
+ $('acceptForm').onsubmit=async e=>{e.preventDefault();if(busy||!quote?.canAccept||!$('manualConsent').checked)return;const method=$('methodPrepayment').checked?'prepayment':$('methodInvoice').checked?'invoice':null;if(!method)return;busy=true;controls();try{render(await call('accept-offer',{method,accepted:true}))}catch(e){$('paymentStatus').textContent=e.message}finally{busy=false;controls()}};
  $('purchaseConsent').onchange=controls;$('payStripe').onclick=()=>start('stripe');$('payPaypal').onclick=()=>start('paypal');$('refreshPayment').onclick=()=>refresh(false);
  (async()=>{if(!id||!token){status('Öffne den persönlichen Angebotslink, den du von M&J Print erhalten hast.');return}try{render(await call('offer'));if(returnProvider==='stripe'||returnProvider==='paypal')await refresh(returnProvider==='paypal')}catch(e){status(e.message)}})()
 })();

@@ -16,7 +16,7 @@ test('static preview does not accept administrator passwords',async()=>{
 });
 test('admin UI logs in, loads orders, edits a product and logs out without browser storage',async()=>{
  const elements=new Map(),calls=[];
- const make=()=>({textContent:'',value:'',checked:false,hidden:false,disabled:false,children:[],style:{},classList:{toggle(){}},addEventListener(){},setAttribute(){},append(...a){this.children.push(...a)},replaceChildren(...a){this.children=a}});
+ const make=()=>({textContent:'',value:'',checked:false,hidden:false,disabled:false,children:[],style:{},classList:{toggle(){}},addEventListener(){},removeAttribute(){},setAttribute(){},append(...a){this.children.push(...a)},replaceChildren(...a){this.children=a}});
  const get=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  const products=Array.from({length:6},(_,id)=>({id,revision:0,active:true,names:{de:'Textil '+id,en:'Garment '+id,da:'Tekstil '+id},descriptions:{de:'Beschreibung',en:'Description',da:'Beskrivelse'},priceCents:1795,imageUrl:null}));
  const ctx={document:{getElementById:get,createElement:make},URLSearchParams,confirm:()=>true,matchMedia:()=>({matches:false}),fetch:async(url,opt)=>{

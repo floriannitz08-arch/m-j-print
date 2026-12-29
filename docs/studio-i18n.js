@@ -9,6 +9,13 @@ const studioPreviewOnly=(location.hostname||'').endsWith('github.io');
 const productKeys=['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'];
 const initialProduct=productKeys.includes(studioParams.get('produkt'))?productKeys.indexOf(studioParams.get('produkt')):1;
 const translations={
+'Zahlungswunsch (unverbindlich)':['Preferred payment (non-binding)','Ønsket betaling (uforpligtende)'],
+'Noch offen':['Not decided','Ikke besluttet'],
+'Vorkasse (Banküberweisung)':['Advance bank transfer','Forudbetaling via bankoverførsel'],
+'Rechnung (nach Freigabe)':['Invoice (subject to approval)','Faktura (efter godkendelse)'],
+'Unverbindliche Anfrage: Nach persönlicher Freigabe erhältst du ein Angebot. Nach Annahme folgt die Rechnung per E-Mail; Vorkasse oder Rechnung nach Absprache.':['Non-binding enquiry: after personal approval you receive a quote. Upon acceptance we email an invoice; advance transfer or invoice payment by agreement.','Uforpligtende forespørgsel: efter personlig godkendelse får du et tilbud. Efter accept sender vi en faktura pr. e-mail; forudbetaling eller fakturabetaling efter aftale.'],
+'Vielen Dank! Deine Designanfrage wurde zum E-Mail-Versand angenommen. Wir stimmen deine Anfrage persönlich ab und senden dir nach Freigabe ein individuelles Angebot.':['Thank you! Your design enquiry was accepted for email delivery. We will discuss it personally and send an individual quote after approval.','Tak! Din designforespørgsel er modtaget til e-mailafsendelse. Vi aftaler den personligt og sender et individuelt tilbud efter godkendelse.'],
+
 "Gestaltung(en)":["design(s)","design"],
 "Blau":["Blue", "Blå"],
 "Weitere Farbe anfragen":["Request another colour", "Forespørg om anden farve"],
