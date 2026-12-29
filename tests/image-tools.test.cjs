@@ -13,3 +13,17 @@ test('full resolution flood-fill, selective recolour, crop, restore and original
  assert.deepEqual(src.toBuffer('image/png'),before);
  for(const [key] of T.patterns){const c=T.pattern(120,80,key,'#123456','#abcdef');assert.equal(c.width,120);assert.equal(px(c,10,10)[3],255)}
 });
+test('large uploads keep native crop resolution and can be erased before cropping',()=>{
+ const photo=createCanvas(5000,3400),g=photo.getContext('2d');
+ g.fillStyle='blue';g.fillRect(0,0,5000,3400);
+ const crop={kind:'crop',x:.25,y:.25,w:.5,h:.5};
+ const erase={kind:'erase',points:[{x:.5,y:.5}],radius:.08};
+ const a=T.render(photo,[crop,erase]);
+ assert.deepEqual([a.width,a.height],[2500,1700]);
+ const b=T.render(photo,[erase,crop]);
+ for(const c of [a,b]){
+  assert.equal(px(c,Math.floor(c.width/2),Math.floor(c.height/2))[3],0);
+  assert.equal(px(c,10,10)[3],255);
+ }
+ assert.equal(px(photo,2500,1700)[3],255);
+});

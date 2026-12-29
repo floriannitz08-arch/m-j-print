@@ -56,7 +56,7 @@
   if(d.w*d.h>50000000||dim(source).w*dim(source).h>50000000)throw Error('Bild ist zu groß.');
   session={data,source,sourceSrc:data.src,raw,originalSrc,originalName:data.originalName||data.name||'Bild',originalW:d.w,originalH:d.h,ops:[],redo:[],working:T.render(source,[],PREVIEW),originalPreview:T.render(raw,[],PREVIEW)};
   compare=false;mode='none';gesture=null;resetTone();resetCrop();$('artTolerance').value='38';$('artBrush').value='5';$('artOutlineSize').value='2';updateValues();$('artMeta').textContent=session.originalName+' · '+d.w+' × '+d.h+' px';fillArtPatterns();setMode('none');
-  msg(d.w*d.h>T.limitPixels?'Bitte große Bilder zuerst zuschneiden (maximal 16 Megapixel für die Bildbearbeitung).':'');if(!dialog.open)dialog.showModal()
+  msg(d.w*d.h>T.limitPixels||Math.max(d.w,d.h)>8192?'Großes Foto – die Arbeitskopie wird automatisch angepasst. Das Original bleibt erhalten.':'');if(!dialog.open)dialog.showModal()
  }
  async function nextFile(){
   if(opening||busy||session)return;opening=true;
@@ -98,13 +98,29 @@
  async function fullResult(){
   const s=session,ops=[...s.ops,...(hasTone()?[tone()]:[])];if(mode==='crop'&&(cropDraft.w!==1||cropDraft.h!==1))ops.push({kind:'crop',...cropDraft});
   if(!ops.length){return {src:s.sourceSrc,im:s.source}}
-  const out=T.render(s.source,ops,0),bounds=T.trimRect(out);if(!bounds)throw Error('Das Motiv ist vollständig transparent.');
-  const src=out.toDataURL('image/png');
-  if(!src.startsWith('data:image/png;base64,')||src.length>17000000||src.length+s.originalSrc.length>23*1024*1024)throw Error('Bearbeitetes Motiv ist zu groß. Bitte kleiner zuschneiden oder eine kleinere Originaldatei wählen. Die Auflösung wird nicht automatisch reduziert.');
+  const budget=Math.min(17000000,23*1024*1024-s.originalSrc.length);
+  const out=T.render(s.source,ops,0);
+  let src;
+  try{
+   // Scan alpha in strips so checking a large photo doesn't duplicate the full bitmap.
+   const g=out.getContext('2d');let visible=false;
+   for(let y=0;y<out.height&&!visible;y+=128){
+    const pixels=g.getImageData(0,y,out.width,Math.min(128,out.height-y)).data;
+    for(let i=3;i<pixels.length;i+=4)if(pixels[i]){visible=true;break}
+   }
+   if(!visible)throw Error('Das Motiv ist vollständig transparent.');
+   const formats=[['png'],['webp',.96],['webp',.88],['webp',.76]];
+   for(const [format,quality] of formats){
+    const mime='image/'+format;
+    const url=out.toDataURL(mime,quality);
+    if(url.startsWith('data:'+mime+';base64,')&&url.length<=budget){src=url;break}
+   }
+   if(!src)throw Error('Die bearbeitete Datei ist zu groß. Bitte wähle einen kleineren Ausschnitt.');
+  }finally{out.width=out.height=1}
   const im=await decode(src);return {src,im}
  }
  $('artAccept').onclick=async()=>{
-  if(!session||busy)return;setBusy(true);msg('Originalauflösung wird verarbeitet …');await new Promise(r=>setTimeout(r,25));
+  if(!session||busy)return;setBusy(true);msg('Motiv wird verarbeitet …');await new Promise(r=>setTimeout(r,25));
   try{
    const s=session,{src,im}=await fullResult(),d=dim(im),data={type:'image',src,name:s.originalName,aspect:d.w/d.h,pixelWidth:d.w,pixelHeight:d.h};
    if(src!==s.originalSrc)Object.assign(data,{originalSrc:s.originalSrc,originalName:s.originalName,originalPixelWidth:s.originalW,originalPixelHeight:s.originalH});
@@ -114,7 +130,7 @@
    setBusy(false);finish();notify('Motiv übernommen.')
   }catch(e){msg(e.message||'Bild konnte nicht verarbeitet werden.');setBusy(false)}
  };
- $('artDownload').onclick=async()=>{if(!session||busy)return;setBusy(true);msg('Originalauflösung wird verarbeitet …');await new Promise(r=>setTimeout(r,25));try{const {im}=await fullResult(),d=dim(im);if(d.w*d.h>T.limitPixels)throw Error('Bitte große Bilder zuerst zuschneiden (maximal 16 Megapixel für die Bildbearbeitung).');const c=document.createElement('canvas');c.width=d.w;c.height=d.h;c.getContext('2d').drawImage(im,0,0);c.toBlob(blob=>{if(blob)download(blob,'mj-print-motiv.png')},'image/png');msg('PNG-Datei erstellt.')}catch(e){msg(e.message)}finally{setBusy(false)}};
+ $('artDownload').onclick=async()=>{if(!session||busy)return;setBusy(true);msg('Motiv wird verarbeitet …');await new Promise(r=>setTimeout(r,25));try{const {im}=await fullResult();const c=T.render(im,[]);c.toBlob(blob=>{if(blob)download(blob,'mj-print-motiv.png')},'image/png');msg('PNG-Datei erstellt.')}catch(e){msg(e.message)}finally{setBusy(false)}};
  // The same configurable pattern library also works as an independent shirt layer.
  const layerDialog=$('artBackgroundDialog');
  function fillLayers(){fillPatterns('artLayerPatterns','artLayerBase','artLayerAccent',async (key,label)=>{try{const c=T.pattern(1440,1440,key,dataColor('artLayerBase'),dataColor('artLayerAccent')),src=c.toDataURL('image/png'),im=await decode(src);imgCache.set(src,im);addObject({type:'image',src,name:tr(label),aspect:1,pixelWidth:1440,pixelHeight:1440,scale:.8});const o=active(),list=current(),i=list.indexOf(o);if(i>0){list.splice(i,1);list.unshift(o);render()}layerDialog.close()}catch(e){notify(e.message||'Bild konnte nicht verarbeitet werden.')}})}

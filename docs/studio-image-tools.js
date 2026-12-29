@@ -79,7 +79,13 @@
  function patternBackground(c,op){const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height).data;let transparent=false;for(let i=3;i<d.length;i+=4)if(d[i]<32){transparent=true;break}if(!transparent)remove(c,{kind:'auto',tolerance:op.tolerance});g.save();g.globalCompositeOperation='destination-over';g.drawImage(pattern(c.width,c.height,op.pattern,op.base,op.accent),0,0);g.restore();return c}
  function outline(c,op){
   const radius=Math.max(1,Math.round(Math.min(c.width,c.height)*op.thickness)),w=c.width+radius*2,h=c.height+radius*2;
-  if(w*h>LIMIT)throw Error('Bitte große Bilder zuerst zuschneiden (maximal 16 Megapixel für die Bildbearbeitung).');
+  if(w*h>LIMIT||Math.max(w,h)>8192){
+   const ratio=Math.min(Math.sqrt(LIMIT/(w*h)),8192/Math.max(w,h))*.999;
+   const smaller=canvas(Math.max(1,Math.floor(c.width*ratio)),Math.max(1,Math.floor(c.height*ratio)));
+   const ctx=smaller.getContext('2d');ctx.imageSmoothingQuality='high';
+   ctx.drawImage(c,0,0,smaller.width,smaller.height);
+   return outline(smaller,op)
+  }
   const out=canvas(w,h),g=out.getContext('2d');
   // Draw the motif alpha in radial offsets, colour it, and composite the original on top.
   for(let i=0;i<32;i++){const a=i*Math.PI/16;g.drawImage(c,radius+Math.round(Math.cos(a)*radius),radius+Math.round(Math.sin(a)*radius))}
@@ -108,14 +114,15 @@
  }
  function render(source,ops=[],previewMax=0){
   const {w,h}=size(source);if(!w||!h)throw Error('Ungültiges Bild');
-  const ratio=previewMax?Math.min(1,previewMax/Math.max(w,h)):1;
-  let c,ref=null,start=0;const needsRestore=ops.some(op=>op.kind==='restore');
-  // Full-resolution crop is allowed before allocating a large bitmap.
-  if(!previewMax&&w*h>LIMIT){
-   if(ops[0]?.kind!=='crop')throw Error('Bitte große Bilder zuerst zuschneiden (maximal 16 Megapixel für die Bildbearbeitung).');
-   const r=rect(ops[0],w,h);if(r.w*r.h>LIMIT)throw Error('Bitte große Bilder zuerst zuschneiden (maximal 16 Megapixel für die Bildbearbeitung).');
-   c=crop(source,r);start=1
-  }else{c=canvas(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,c.width,c.height)}
+  // Crop directly from the upload when possible, before limiting the working bitmap.
+  const start=!previewMax&&ops[0]?.kind==='crop'?1:0;
+  const r=start?rect(ops[0],w,h):{x:0,y:0,w,h};
+  const ratio=Math.min(1,(previewMax||8192)/Math.max(r.w,r.h),Math.sqrt(LIMIT/(r.w*r.h)));
+  const round=previewMax?Math.round:Math.floor;
+  let c=canvas(Math.max(1,round(r.w*ratio)),Math.max(1,round(r.h*ratio))),ref=null;
+  const needsRestore=ops.some(op=>op.kind==='restore');
+  const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(source,r.x,r.y,r.w,r.h,0,0,c.width,c.height);
   for(const op of ops.slice(start)){
    switch(op.kind){
     case 'crop':{const r=rect(op,c.width,c.height);c=crop(c,r);if(ref)ref=crop(ref,r);break}

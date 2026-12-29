@@ -7,7 +7,8 @@ class El {
 }
 const elements=new Map();for(const id of source.matchAll(/\bid="([^"]+)"/g))elements.set(id[1],new El());
 const mainCanvas=createCanvas(600,600);mainCanvas.getBoundingClientRect=()=>({left:0,top:0,width:600,height:600});mainCanvas.addEventListener=()=>{};mainCanvas.setPointerCapture=()=>{};elements.set('canvas',mainCanvas);
-const artCanvas=createCanvas(1,1);artCanvas.addEventListener=()=>{};elements.set('artCanvas',artCanvas);
+const artCanvas=createCanvas(1,1);const handlers={};artCanvas.addEventListener=(name,fn)=>handlers[name]=fn;
+artCanvas.getBoundingClientRect=()=>({left:0,top:0,width:artCanvas.width,height:artCanvas.height});elements.set('artCanvas',artCanvas);
 const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?createCanvas(512,512):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
 const oldAppend=El.prototype.append;El.prototype.append=function(...x){oldAppend.apply(this,x);for(const item of x)if(item.id)elements.set(item.id,item)};
 class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value.split('?')[0]):value}get src(){return super.src}}
@@ -35,5 +36,23 @@ const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studi
  await $('artAccept').onclick();assert.equal($('artEditor').open,false);assert.equal(run('active().imageShape'),'heart');assert.equal(run('active().originalSrc'),src);assert.equal(run('active().pixelWidth'),1200);assert.notEqual(run('active().src'),src);
  $('addShape').onclick();assert.equal($('motifButtons').children.length,74);$('motifSearch').value='Pfote';$('motifColor').value='#00dd88';$('motifSearch').oninput();assert.equal($('motifButtons').children.length,1);$('motifButtons').children[0].onclick();assert.equal(run('active().color'),'#00dd88');
  $('addBackground').onclick();assert.equal($('artLayerPatterns').children.length,14);await $('artLayerPatterns').children[0].onclick();assert.equal(run('current()[0].type'),'image');
+ const photo=createCanvas(5000,3500),photoCtx=photo.getContext('2d');
+ photoCtx.fillStyle='#fe0011';photoCtx.fillRect(0,0,5000,3500);
+ const upload=photo.toDataURL('image/jpeg');
+ await $('imageInput').onchange({target:{files:[{type:'image/jpeg',size:upload.length,name:'large.jpg',data:upload}],value:''}});
+ assert.equal($('artEditor').open,true);
+ $('artErase').onclick();
+ const event={pointerId:1,clientX:artCanvas.width*.35,clientY:artCanvas.height*.5,preventDefault(){}};
+ handlers.pointerdown(event);handlers.pointermove({...event,clientX:artCanvas.width*.65});handlers.pointerup(event);
+ await $('artAccept').onclick();
+ assert.equal($('artEditor').open,false,$('artStatus').textContent);
+ const item=run('active()');
+ assert.ok(item.originalSrc===upload);assert.equal(item.originalPixelWidth,5000);
+ assert.ok(item.pixelWidth*item.pixelHeight<=16000000&&item.pixelWidth>4700);
+ const sample=createCanvas(100,70).getContext('2d');
+ sample.drawImage(run('imgCache.get(active().src)'),0,0,100,70);
+ assert.equal(sample.getImageData(50,35,1,1).data[3],0);
+ assert.equal(sample.getImageData(5,5,1,1).data[3],255);
+ console.log('PASS erase and accept 17.5 MP photo with original preserved',item.pixelWidth,item.pixelHeight);
  console.log('PASS 142 templates, 74 shapes, upload editor and photo slot, separate original, 14 background patterns');
 })().catch(e=>{console.error(e);process.exit(1)});
