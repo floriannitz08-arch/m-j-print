@@ -7,6 +7,7 @@ class El {
 }
 const elements=new Map();for(const id of source.matchAll(/\bid="([^"]+)"/g))elements.set(id[1],new El());
 const mainCanvas=createCanvas(600,600);mainCanvas.getBoundingClientRect=()=>({left:0,top:0,width:600,height:600});mainCanvas.addEventListener=()=>{};mainCanvas.setPointerCapture=()=>{};elements.set('canvas',mainCanvas);
+const artCanvas=createCanvas(1,1);artCanvas.addEventListener=()=>{};elements.set('artCanvas',artCanvas);
 const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?createCanvas(512,512):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
 const oldAppend=El.prototype.append;El.prototype.append=function(...x){oldAppend.apply(this,x);for(const item of x)if(item.id)elements.set(item.id,item)};
 class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value.split('?')[0]):value}get src(){return super.src}}
@@ -18,7 +19,7 @@ const context=vm.createContext({crypto:require('node:crypto').webcrypto,fetch:as
  if(url.endsWith('/quotes')){requests.push({options,body:JSON.parse(options.body)});return {ok:true,json:async()=>({reference:'MJ-TEST1234',emailSent:true})}}
  throw Error('Unexpected request '+url)
 },document,Image:Img,console,Math,Number,Date,JSON,Uint8Array,Int32Array,Map,Blob,URL,URLSearchParams,setTimeout,location:{protocol:process.env.MJ_PUBLIC==='1'||serverTest?'https:':'file:',hostname:process.env.MJ_PUBLIC==='1'?'floriannitz08-arch.github.io':'',href:serverTest?'https://mj-print.de/studio.html':'file:///studio.html',search:process.env.MJ_QUERY||''}});
-const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studio-i18n.js'),'utf8'));run(source.match(/<script>([\s\S]*?)<\/script>/)[1]);run(fs.readFileSync(path.join(dir,'studio-commerce.js'),'utf8'));
+const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studio-i18n.js'),'utf8'));run(source.match(/<script>([\s\S]*?)<\/script>/)[1]);context.window={MJImageTools:require(path.join(dir,'studio-image-tools.js'))(()=>createCanvas(1,1)),devicePixelRatio:1};run(fs.readFileSync(path.join(dir,'studio-image-editor.js'),'utf8'));delete context.window;run(fs.readFileSync(path.join(dir,'studio-commerce.js'),'utf8'));
 setTimeout(async()=>{try {
  for(let t=0;t<100 && run('garments.filter(Boolean).length+rearGarments.filter(Boolean).length+sideGarments.filter(Boolean).length')<18;t++)await new Promise(r=>setTimeout(r,100));
  assert.equal(elements.get('swatches').children.length,5);assert.deepEqual(Array.from(run('STANDARD_COLORS')),[0,1,7,9,5]);
@@ -168,8 +169,8 @@ setTimeout(async()=>{try {
  const sourceLogo=createCanvas(1600,800),sg=sourceLogo.getContext('2d');
  for(let x=0;x<1600;x+=16){sg.fillStyle=x%32===0?'#ffffff':'#03101a';sg.fillRect(x,0,16,800)}
  const originalSrc=sourceLogo.toDataURL('image/png');context.FileReader=class{readAsDataURL(file){this.result=file.data;this.onload()}};
- await elements.get('imageInput').onchange({target:{files:[{type:'image/png',size:sourceLogo.toBuffer('image/png').length,name:'Scharfes Logo.png',data:originalSrc}],value:'logo.png'}});
- assert.equal(run('active().src'),originalSrc);assert.equal(run('active().pixelWidth'),1600);assert.equal(run('active().pixelHeight'),800);
+ context.window={devicePixelRatio:1};await elements.get('imageInput').onchange({target:{files:[{type:'image/png',size:sourceLogo.toBuffer('image/png').length,name:'Scharfes Logo.png',data:originalSrc}],value:'logo.png'}});
+ assert.equal(elements.get('artEditor').open,true);await elements.get('artAccept').onclick();delete context.window;assert.equal(run('active().src'),originalSrc);assert.equal(run('active().pixelWidth'),1600);assert.equal(run('active().pixelHeight'),800);
  run("active().x=.5;active().y=.55;active().scale=.33;preview=true;");
  const hd=createCanvas(1800,1800);context.hd=hd;
  run("draw(hd.getContext('2d'),true)");

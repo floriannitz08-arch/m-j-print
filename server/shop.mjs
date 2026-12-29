@@ -15,7 +15,7 @@ const isSpecialColor=p=>!STANDARD_COLORS.includes(p.color);
 const specialName=p=>p.specialColor??colors[p.color];
 const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
 const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
-const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield'];
+const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield','arrow','sparkle','sun','moon','leaf','flower','ring','frame','check','ribbon','burst','hex','plus','cross','play','bars','music','pin','cloud','flame','infinity','heartOutline','doubleHeart','paw','bone','starOutline','butterfly','bow','smile','ball','anchor','feather','raindrop','daisy','speech','gift','butterflySmall','triangle','badge','laurel','eye'];
 const imageShapes=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart'];
 const imageFits=['stretch','cover','contain'];
 const LIMIT=30*1024*1024;
@@ -59,6 +59,11 @@ export function validateQuote(raw){
      assert(typeof o.src==='string'&&o.src.length<=17000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.src),'Ungültige Bilddatei.');
      assert(finite(o.aspect,.001,1000)&&finite(o.pixelWidth,1,50000)&&finite(o.pixelHeight,1,50000)&&o.pixelWidth*o.pixelHeight<=50000000,'Ungültige Bildabmessungen.');
      obj.src=o.src;obj.name=clean(o.name,120)||'Bild';obj.aspect=o.aspect;obj.pixelWidth=o.pixelWidth;obj.pixelHeight=o.pixelHeight;
+     if(o.originalSrc!=null&&o.originalSrc!==o.src){
+      assert(typeof o.originalSrc==='string'&&o.originalSrc.length<=17000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.originalSrc),'Ungültige Originaldatei.');
+      assert(finite(o.originalPixelWidth,1,50000)&&finite(o.originalPixelHeight,1,50000)&&o.originalPixelWidth*o.originalPixelHeight<=50000000,'Ungültige Originalabmessungen.');
+      obj.originalSrc=o.originalSrc;obj.originalName=clean(o.originalName,120)||obj.name;obj.originalPixelWidth=o.originalPixelWidth;obj.originalPixelHeight=o.originalPixelHeight;
+     }
      // Independent image geometry and non-destructive crop metadata must survive the email attachment.
      if(o.heightScale!=null){assert(finite(o.heightScale,.005,1),'Ungültige Bildhöhe.');obj.heightScale=o.heightScale}
      if(o.imageShape!=null){assert(imageShapes.includes(o.imageShape),'Ungültige Bildform.');obj.imageShape=o.imageShape}
@@ -163,9 +168,16 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
   const files=[];
   for(const [itemIndex,item] of r.request.items.entries())for(const side of sides)for(const [layerIndex,o] of item.objects[side].entries()){
    if(o.type!=='image')continue;
-   const m=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(o.src);if(!m)continue;
-   const key=(itemIndex+1)+'-'+side+'-'+(layerIndex+1),ext=m[1]==='jpeg'?'jpg':m[1],safe=(o.name||'Motiv').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,90)||'Motiv';
-   files.push({key,filename:key+'-'+safe+'.'+ext,name:o.name,itemIndex,side,width:o.pixelWidth,height:o.pixelHeight,bytes:Buffer.from(m[2],'base64')})
+   const layerKey=(itemIndex+1)+'-'+side+'-'+(layerIndex+1);
+   const add=(src,key,name,width,height,kind)=>{
+    const m=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(src);if(!m)return;
+    const ext=m[1]==='jpeg'?'jpg':m[1],safe=(name||'Motiv').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,90)||'Motiv';
+    files.push({key,kind,filename:key+'-'+safe+'.'+ext,name,itemIndex,side,width,height,bytes:Buffer.from(m[2],'base64')})
+   };
+   if(o.originalSrc&&o.originalSrc!==o.src){
+    add(o.originalSrc,layerKey,o.originalName||o.name,o.originalPixelWidth,o.originalPixelHeight,'original');
+    add(o.src,layerKey+'-edited',o.name,o.pixelWidth,o.pixelHeight,'edited');
+   }else add(o.src,layerKey,o.name,o.pixelWidth,o.pixelHeight,'original');
   }return files
  }
  const originalPath=(id,key)=>path.join(data,'originals',id,key+'.bin');

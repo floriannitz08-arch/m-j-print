@@ -63,8 +63,7 @@ $('cartFile').onchange=async e=>{
    const project=sanitizeProject({format:'mj-print-studio-v1',state:item});
    if(totalQty(project)<=0)throw Error('Menge fehlt.');
    for(const o of Object.values(project.objects).flat().filter(o=>o.type==='image')){
-    const im=await decode(o.src);if(im.naturalWidth*im.naturalHeight>50000000)throw Error('Bild zu groß.');
-    o.aspect=im.naturalWidth/im.naturalHeight;o.pixelWidth=im.naturalWidth;o.pixelHeight=im.naturalHeight;imgCache.set(o.src,im)
+    await decodeProjectImage(o)
    }
    next.push({id:uid(),project:cleanedProject(project)})
   }

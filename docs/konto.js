@@ -10,7 +10,7 @@ const words={
 };
 const tr=key=>words[key]?.[ix]||words.SERVER_ERROR[ix];
 document.documentElement.lang=lang;document.title=tr('account')+' | M&J Print';document.querySelectorAll('[data-t]').forEach(n=>n.textContent=tr(n.dataset.t));
-const home={de:'./',en:'en.html',da:'da.html'}[lang];$('homeLink').href=home;$('returnHome').href=home;for(const id of ['studioLink','benefitStudio'])$(id).href='studio.html?lang='+lang;document.querySelectorAll('.privacyLink').forEach(n=>n.href=lang==='de'?'datenschutz.html':'datenschutz-'+lang+'.html');$('legalLink').href=lang==='de'?'impressum.html':'impressum-'+lang+'.html';
+const home={de:'./',en:'en.html',da:'da.html'}[lang];$('homeLink').href=home;$('returnHome').href=home;for(const id of ['studioLink','benefitStudio'])$(id).href='studio-start.html?lang='+lang;document.querySelectorAll('.privacyLink').forEach(n=>n.href=lang==='de'?'datenschutz.html':'datenschutz-'+lang+'.html');$('legalLink').href=lang==='de'?'impressum.html':'impressum-'+lang+'.html';
 let enabled=false,account=null,addressId=null,kind=null,code=null,busy=false;
 const fragment=new URLSearchParams(location.hash.slice(1));for(const k of ['register','reset'])if(fragment.has(k)){kind=k;code=fragment.get(k);break}
 if(kind)history.replaceState(null,'',location.pathname+location.search);

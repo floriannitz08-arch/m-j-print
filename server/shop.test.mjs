@@ -146,12 +146,13 @@ test('manual approval, individual original downloads, invoice, and bank receipt;
   const call=async(route,body,auth=false)=>{const res=await fetch(base+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json',Origin:origin,'X-MJ-Quote':'1'}:{}),...(auth?{Authorization:'Bearer '+admin}:{})},...(body?{body:JSON.stringify(body)}:{})});return [res.status,await res.json()]};
   const q=sample(),id=q.submissionId,src=jpeg;
   q.customer.payment='prepayment';const o={type:'image',src,name:'Original logo.jpeg',aspect:1,pixelWidth:2,pixelHeight:2,x:.5,y:.5,scale:.4,rotation:22,opacity:.8};
-  q.items[0].objects.front.push(o);q.items[0].objects.back.push({...o,name:'Zweites Motiv.jpeg'});
+  q.items[0].objects.front.push(o);const editedSrc='data:image/png;base64,iVBORw0KGgo=';q.items[0].objects.back.push({...o,name:'Zweites Motiv.jpeg',src:editedSrc,originalSrc:src,originalName:'Zweites Original.jpeg',originalPixelWidth:2,originalPixelHeight:2});
   assert.equal((await call('quotes',q))[0],201);
-  const detail=(await call('admin/detail',{id},true))[1];assert.equal(detail.originals.length,2);
+  const detail=(await call('admin/detail',{id},true))[1];assert.equal(detail.originals.length,3);assert.equal(detail.originals[1].kind,'original');assert.equal(detail.originals[2].kind,'edited');
   assert.equal(detail.originals[0].name,o.name);assert.equal(detail.originals[0].side,'front');
   const bytes=Buffer.from(src.split(',')[1],'base64');
   for(const f of detail.originals){
+   const bytes=f.kind==='edited'?Buffer.from(editedSrc.split(',')[1],'base64'):Buffer.from(src.split(',')[1],'base64');
    assert.deepEqual(await fs.readFile(path.join(data,'originals',id,f.key+'.bin')),bytes);
    const endpoint=base+'admin/original?id='+id+'&key='+f.key;
    assert.equal((await fetch(endpoint)).status,401);
