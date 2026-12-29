@@ -56,6 +56,7 @@
   if(d.w*d.h>50000000||dim(source).w*dim(source).h>50000000)throw Error('Bild ist zu groß.');
   session={data,source,sourceSrc:data.src,raw,originalSrc,originalName:data.originalName||data.name||'Bild',originalW:d.w,originalH:d.h,ops:[],redo:[],working:T.render(source,[],PREVIEW),originalPreview:T.render(raw,[],PREVIEW)};
   compare=false;mode='none';gesture=null;resetTone();resetCrop();$('artTolerance').value='38';$('artBrush').value='5';$('artOutlineSize').value='2';updateValues();$('artMeta').textContent=session.originalName+' · '+d.w+' × '+d.h+' px';fillArtPatterns();setMode('none');
+  $('artPhotoStatus').hidden=true;
   msg(d.w*d.h>T.limitPixels||Math.max(d.w,d.h)>8192?'Großes Foto – die Arbeitskopie wird automatisch angepasst. Das Original bleibt erhalten.':'');if(!dialog.open)dialog.showModal()
  }
  async function nextFile(){
@@ -69,6 +70,32 @@
  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(true)});
  $('artUndo').onclick=undoStep;$('artRedo').onclick=redoStep;$('artCompare').onclick=()=>{if(!session||busy)return;compare=!compare;paint()};
  $('artReset').onclick=()=>{if(!session||busy)return;session.source=session.raw;session.sourceSrc=session.originalSrc;session.ops=[];session.redo=[];session.working=T.render(session.raw,[],PREVIEW);resetTone();resetCrop();setMode('none');msg('Original wiederhergestellt.')};
+ $('artPhoto').onclick=async()=>{
+  if(!session||busy)return;
+  const status=$('artPhotoStatus'),button=$('artPhoto');
+  const report=t=>{status.hidden=false;status.textContent=tr(t);button.textContent=tr(busy?t:'Foto mit KI freistellen')};
+  let worker,timer;
+  setBusy(true);report('Motiv wird erkannt …');
+  try{
+   const c=document.createElement('canvas');c.width=c.height=320;
+   const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,320,320);
+   g.drawImage(hasTone()?T.render(session.working,[tone()],PREVIEW):session.working,0,0,320,320);
+   const pixels=g.getImageData(0,0,320,320).data;
+   worker=new Worker('studio-cutout-worker.js?v=1');
+   const res=await new Promise((resolve,reject)=>{
+    timer=setTimeout(()=>reject(Error('timeout')),60000);
+    worker.onmessage=e=>resolve(e.data);worker.onerror=reject;
+    worker.postMessage(pixels,[pixels.buffer])
+   });
+   if(res.failed)throw Error('model');
+   setBusy(false);
+   if(res.empty)return report('Kein klares Motiv erkannt. Versuche den Zauberstab.');
+   if(applyOp({kind:'mask',alpha:res.alpha})){
+    setMode('none');report('Kanten mit Radierer oder Wiederherstellen verfeinern.')
+   }else report($('artStatus').textContent)
+  }catch{setBusy(false);report('KI nicht verfügbar. Verwende die Automatik oder den Zauberstab.')}
+  finally{clearTimeout(timer);worker?.terminate()}
+ };
  $('artAuto').onclick=()=>{if(applyOp({kind:'auto',tolerance:tol()}))setMode('none')};
  for(const k of ['wand','erase','restore','recolor'])$(modeIds[k]).onclick=()=>setMode(mode===k?'none':k);
  $('artCrop').onclick=()=>{if(!session)return;resetCrop();setMode(mode==='crop'?'none':'crop')};

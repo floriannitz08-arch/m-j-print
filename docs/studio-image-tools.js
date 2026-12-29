@@ -19,26 +19,56 @@
  }
  const colorAt=(d,i)=>[d[i*4],d[i*4+1],d[i*4+2]];
  const distance=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
- // Determine the predominant colour among representative edge samples.
- function edgeColor(d,w,h,tolerance){
-  const points=[];for(let i=0;i<=8;i++){const x=Math.round(i*(w-1)/8),y=Math.round(i*(h-1)/8);points.push(x,(h-1)*w+x,y*w,y*w+w-1)}
-  const samples=points.filter(i=>d[i*4+3]>32).map(i=>colorAt(d,i));
-  if(!samples.length)return null;
-  let best=samples[0],count=-1;const threshold=Math.max(16,tolerance)**2*3;
-  for(const a of samples){const n=samples.filter(b=>distance(a,b)<=threshold).length;if(n>count){count=n;best=a}}
-  return best
+ // Sample all four borders. Ignore isolated colours and transparent padding.
+ function palette(d,w,h,tol){
+  const samples=[],colors=[],band=3*Math.max(5,tol*.65)**2;
+  for(let i=0;i<48;i++){
+   const x=Math.round(i*(w-1)/47),y=Math.round(i*(h-1)/47);
+   for(const j of [x,(h-1)*w+x,y*w,y*w+w-1])if(d[4*j+3]>220)samples.push(colorAt(d,j))
+  }
+  if(samples.length<48)return colors;
+  while(colors.length<8&&samples.length){
+   let best,count=0;
+   for(const a of samples){
+    let hits=0;for(const b of samples)if(distance(a,b)<=band)hits++;
+    if(hits>count){count=hits;best=a}
+   }
+   if(count<9)break;
+   colors.push(best);
+   for(let i=samples.length-1;i>=0;i--)if(distance(best,samples[i])<=band)samples.splice(i,1)
+  }
+  return colors
+ }
+ function mask(c,op){
+  const m=canvas(320,320),ctx=m.getContext('2d'),im=ctx.createImageData(320,320);
+  for(let i=0;i<op.alpha.length;i++)im.data[i*4+3]=op.alpha[i];
+  ctx.putImageData(im,0,0);
+  const g=c.getContext('2d');g.save();g.globalCompositeOperation='destination-in';
+  g.imageSmoothingEnabled=true;g.drawImage(m,0,0,c.width,c.height);g.restore()
  }
  // Flood-fill only connected matching pixels, preserving similarly coloured areas
  // inside the motif unless the user specifically clicks them with the wand.
  function remove(c,op){
   const w=c.width,h=c.height,g=c.getContext('2d',{willReadFrequently:true}),im=g.getImageData(0,0,w,h),d=im.data,tol=clamp(Number(op.tolerance)||0,0,150);
   const x=clamp(Math.floor((op.x||0)*w),0,w-1),y=clamp(Math.floor((op.y||0)*h),0,h-1),start=y*w+x;
-  const target=op.kind==='wand'?(d[start*4+3]?colorAt(d,start):null):edgeColor(d,w,h,tol);
-  if(!target)return c;
+  const auto=op.kind==='auto',colors=auto?palette(d,w,h,tol):(d[start*4+3]?[colorAt(d,start)]:[]);
+  if(!colors.length)return c;
   const threshold=3*tol*tol,queue=new Int32Array(w*h);let head=0,tail=0;
-  function offer(i){const j=i*4;if(!d[j+3])return;const r=d[j]-target[0],g=d[j+1]-target[1],b=d[j+2]-target[2];if(r*r+g*g+b*b<=threshold){d[j+3]=0;queue[tail++]=i}}
+  function offer(i){
+   const j=i*4;if(!d[j+3])return;
+   for(let k=0;k<colors.length;k++){
+    const t=colors[k],r=d[j]-t[0],g=d[j+1]-t[1],b=d[j+2]-t[2];
+    if(r*r+g*g+b*b<=threshold){d[j+3]=0;queue[tail++]=i;return}
+   }
+  }
   if(op.kind==='wand')offer(start);else{for(let a=0;a<w;a++){offer(a);offer((h-1)*w+a)}for(let b=1;b<h-1;b++){offer(b*w);offer(b*w+w-1)}}
   while(head<tail){const i=queue[head++],x=i%w;if(x>0)offer(i-1);if(x<w-1)offer(i+1);if(i>=w)offer(i-w);if(i<w*(h-1))offer(i+w)}
+  if(auto){
+   // Avoid replacing a low-contrast or already transparent logo with a blank.
+   let remains=false;
+   for(let j=3;j<d.length;j+=4)if(d[j]>32){remains=true;break}
+   if(!remains)return c;
+  }
   g.putImageData(im,0,0);return c
  }
  const rgb=hex=>[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
@@ -134,6 +164,7 @@
     case 'background':if(needsRestore&&!ref)ref=copy(c);background(c,op);break;
     case 'pattern':if(needsRestore&&!ref)ref=copy(c);patternBackground(c,op);break;
     case 'outline':c=outline(c,op);if(ref)ref=outline(ref,op);break;
+    case 'mask':if(needsRestore&&!ref)ref=copy(c);mask(c,op);break;
     case 'auto':case 'wand':if(needsRestore&&!ref)ref=copy(c);remove(c,op);break;
     case 'erase':if(needsRestore&&!ref)ref=copy(c);brush(c,op,ref);break;
     case 'restore':brush(c,op,ref);break;

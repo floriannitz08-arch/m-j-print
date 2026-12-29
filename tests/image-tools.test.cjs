@@ -27,3 +27,20 @@ test('large uploads keep native crop resolution and can be erased before croppin
  }
  assert.equal(px(photo,2500,1700)[3],255);
 });
+test('multiple border colors, protected inside, alpha mask, restore and blank guard',()=>{
+ const photo=createCanvas(400,400),g=photo.getContext('2d');
+ const grad=g.createLinearGradient(0,0,400,0);
+ grad.addColorStop(0,'#555555');grad.addColorStop(1,'#ffffff');
+ g.fillStyle=grad;g.fillRect(0,0,400,400);
+ const auto={kind:'auto',tolerance:38};
+ assert.equal(px(T.render(photo,[auto]),200,200)[3],255);
+ g.fillStyle='red';g.fillRect(90,90,220,220);g.fillStyle='white';g.fillRect(180,180,40,40);
+ const cut=T.render(photo,[auto]);
+ for(const x of [0,80,200,300,399])assert.equal(px(cut,x,35)[3],0);
+ assert.equal(px(cut,200,200)[3],255);
+ const alpha=new Uint8ClampedArray(320*320);alpha.fill(255,320*100,320*220);
+ const op={kind:'mask',alpha},masked=T.render(photo,[op]);
+ assert.equal(px(masked,200,200)[3],255);assert.equal(px(masked,20,20)[3],0);
+ const restored=T.render(photo,[op,{kind:'restore',points:[{x:.05,y:.05}],radius:.04}]);
+ assert.equal(px(restored,20,20)[3],255);
+});

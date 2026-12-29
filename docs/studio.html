@@ -75,7 +75,7 @@
    <p class="help" id="artHint">Das Schachbrett zeigt transparente Stellen. Dein Original bleibt erhalten.</p><p id="artStatus" class="art-status" role="status" aria-live="polite"></p>
   </div>
   <div class="art-tools">
-   <section class="art-tool"><h3>Hintergrund entfernen</h3><button id="artAuto" type="button" class="art-primary-tool wide">Automatisch freistellen</button><p class="help">Ideal für Logos und einfarbige Hintergründe. Schwierige Stellen kannst du von Hand bearbeiten.</p>
+   <section class="art-tool"><h3>Hintergrund entfernen</h3><button id="artAuto" type="button" class="art-primary-tool wide">Automatisch freistellen</button><p class="help">Automatik für Logos und Farbverläufe. Für Fotos kannst du die KI nutzen.</p><button class="wide" type="button" id="artPhoto">Foto mit KI freistellen</button><p class="help">Lädt beim Klick Software von jsDelivr und Hugging Face. Dein Foto bleibt auf deinem Gerät.</p><p id="artPhotoStatus" class="help" role="status" hidden></p>
     <div class="art-tool-row"><button id="artWand" type="button" aria-pressed="false">Zauberstab</button><button id="artErase" type="button" aria-pressed="false">Radierer</button><button id="artRestore" type="button" aria-pressed="false">Wiederherstellen</button></div>
     <label class="form-label" for="artTolerance">Farbtoleranz <output id="artToleranceValue">38</output></label><input id="artTolerance" type="range" min="0" max="120" value="38">
     <label class="form-label" for="artBrush">Pinselgröße <output id="artBrushValue">5 %</output></label><input id="artBrush" type="range" min="1" max="20" value="5">
@@ -104,7 +104,7 @@
 <dialog id="assistDialog" class="commerce-dialog" aria-labelledby="assistTitle"><div class="cart-head"><h2 id="assistTitle">Motiv-Assistent</h2><button id="assistClose" aria-label="Motiv-Assistent schließen">✕</button></div><p class="muted">Erstelle kostenlos drei grafische Motivvorschläge direkt auf deinem Gerät. Der Assistent kombiniert Vorlagen, Formen, Farben und deinen Text; er ist kein generatives KI-Modell.</p><label class="form-label" for="assistText">Text oder Thema</label><input id="assistText" maxlength="60" placeholder="z. B. Team Nord, Berge oder Liebe"><div class="form-grid" style="margin-top:10px"><div><label class="form-label" for="assistStyle">Stil</label><select id="assistStyle"><option value="badge">Emblem</option><option value="minimal">Minimal</option><option value="bold">Statement</option></select></div><div><label class="form-label" for="assistColor">Farbe</label><input id="assistColor" type="color" value="#d9b65d"></div></div><button class="primary wide" id="assistGenerate">Vorschläge erstellen</button><div class="assist-grid" id="assistGallery" style="margin-top:12px"></div><p class="help">Wähle einen Vorschlag, um ihn als Bildmotiv in dein Design einzufügen.</p></dialog>
 <input class="file-input" id="cartFile" type="file" accept=".json,application/json" tabindex="-1" aria-label="Warenkorbdatei">
 <noscript><p>Bitte JavaScript aktivieren, um das Designstudio zu verwenden.</p></noscript>
-<script src="studio-i18n.js?v=art8"></script>
+<script src="studio-i18n.js?v=art9"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -770,8 +770,8 @@ if(typeof window!=='undefined'){
  window.addEventListener('resize',()=>draw());
 }
 </script>
-<script src="studio-image-tools.js?v=2"></script>
-<script src="studio-image-editor.js?v=2"></script>
+<script src="studio-image-tools.js?v=3"></script>
+<script src="studio-image-editor.js?v=3"></script>
 <script src="studio-templates.js?v=5"></script>
 <script src="studio-commerce.js?v=art4"></script>
 </body></html>
