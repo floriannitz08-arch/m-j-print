@@ -4,13 +4,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  try{
  const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2}),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto('file://'+path.resolve(__dirname,'../docs/studio.html'));await p.waitForFunction(()=>typeof window.mjUpdateTemplateSlots==='function');
- await p.locator('#addTemplate').click();assert.equal(await p.locator('#templateCards button').count(),133);
- await p.locator('#templateCategory').selectOption('Haustiere');assert.equal(await p.locator('#templateCards button').count(),10);
- await p.locator('#templateAccent').fill('#ff0088');const chooser=p.waitForEvent('filechooser');await p.locator('#templateCards button').filter({hasText:'Tierportrait mit Herzen'}).click();
+ await p.locator('#addTemplate').click();assert.equal(await p.locator('#templateCards button').count(),142);
+ await p.locator('#templateCategory').selectOption('Haustiere');assert.equal(await p.locator('#templateCards button').count(),11);
+ await p.locator('#templateAccent').fill('#ff0088');await p.locator('#templateCards button').filter({hasText:'Tierportrait mit Herzen'}).click();
  assert.equal(await p.evaluate(()=>current().filter(o=>o.type==='shape'&&o.color==='#ff0088').length),4);
  assert.ok(await p.locator('#templateSlots').isVisible());
  const c=createCanvas(1200,900),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1200,900);g.fillStyle='#f00';g.fillRect(300,200,600,500);
- const raw=c.toBuffer('image/png');await (await chooser).setFiles({name:'dog.png',mimeType:'image/png',buffer:raw});
+ const raw=c.toBuffer('image/png');const chooser=p.waitForEvent('filechooser');await p.locator('#templateSlotButtons button').click();await (await chooser).setFiles({name:'dog.png',mimeType:'image/png',buffer:raw});
  await p.locator('#artEditor').waitFor({state:'visible'});await p.locator('#artAuto').click();
  assert.equal(await p.evaluate(()=>document.getElementById('artCanvas').getContext('2d').getImageData(0,0,1,1).data[3]),0);
  await p.locator('#artAccept').click();await p.locator('#artEditor').waitFor({state:'hidden'});

@@ -95,7 +95,7 @@
  <div class="art-actions"><button id="artCancel" type="button">Abbrechen</button><button id="artDownload" type="button">PNG speichern</button><button id="artAccept" class="primary" type="button">Motiv übernehmen</button></div>
 </dialog>
 <dialog id="artBackgroundDialog" class="commerce-dialog" aria-labelledby="artBackgroundTitle"><div class="cart-head"><h2 id="artBackgroundTitle">Hintergründe &amp; Muster</h2><button id="artBackgroundClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle zwei Farben und ein Muster. Es wird als eigene, frei bearbeitbare Ebene hinter deine Motive gelegt.</p><div class="art-color-row"><label for="artLayerBase">Grundfarbe</label><input id="artLayerBase" type="color" value="#141414"></div><div class="art-color-row"><label for="artLayerAccent">Musterfarbe</label><input id="artLayerAccent" type="color" value="#d9b65d"></div><div id="artLayerPatterns" class="art-pattern-grid art-pattern-large"></div></dialog>
-<dialog id="templateUploadPrompt" class="commerce-dialog" aria-labelledby="templatePromptName"><h2 id="templatePromptName"></h2><p>Deine Vorlage ist bereit. Lade jetzt dein eigenes Foto hoch.</p><div class="art-tool-row"><button id="templatePromptUpload" class="primary" type="button">Foto hochladen</button><button id="templatePromptSkip" type="button">Später</button></div></dialog>
+
 <dialog id="templateDialog" class="template-dialog" aria-labelledby="templateTitle"><div class="cart-head"><h2 id="templateTitle">Designvorlagen</h2><button id="templateClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle ein Design. Texte, Farben, Formen und eigene Fotos bleiben einzeln bearbeitbar. Vorhandene Motive bleiben erhalten.</p><div class="template-controls"><label for="templateCategory">Thema</label><select id="templateCategory"></select><label for="templateSearch">Designs suchen <input id="templateSearch" type="search" placeholder="z. B. Weihnachten, Katze, JGA"></label><label for="templatePrimary">Hauptfarbe <input id="templatePrimary" type="color" value="#ffffff"></label><label for="templateAccent">Akzentfarbe <input id="templateAccent" type="color" value="#e7b655"></label></div><div id="templateCards" class="template-grid"></div></dialog>
 <dialog id="motifDialog"><h2 id="motifTitle">Motive</h2><div id="motifFilter"><label class="form-label" for="motifSearch">Motive suchen</label><input id="motifSearch" type="search" placeholder="Herz, Stern, Pfote …"><div class="art-color-row"><label for="motifColor">Motivfarbe</label><input id="motifColor" type="color" value="#ffffff"></div></div><div class="palette motif-library" id="motifButtons"></div><button id="closeMotifs" class="wide">Schließen</button></dialog>
 
@@ -104,7 +104,7 @@
 <dialog id="assistDialog" class="commerce-dialog" aria-labelledby="assistTitle"><div class="cart-head"><h2 id="assistTitle">Motiv-Assistent</h2><button id="assistClose" aria-label="Motiv-Assistent schließen">✕</button></div><p class="muted">Erstelle kostenlos drei grafische Motivvorschläge direkt auf deinem Gerät. Der Assistent kombiniert Vorlagen, Formen, Farben und deinen Text; er ist kein generatives KI-Modell.</p><label class="form-label" for="assistText">Text oder Thema</label><input id="assistText" maxlength="60" placeholder="z. B. Team Nord, Berge oder Liebe"><div class="form-grid" style="margin-top:10px"><div><label class="form-label" for="assistStyle">Stil</label><select id="assistStyle"><option value="badge">Emblem</option><option value="minimal">Minimal</option><option value="bold">Statement</option></select></div><div><label class="form-label" for="assistColor">Farbe</label><input id="assistColor" type="color" value="#d9b65d"></div></div><button class="primary wide" id="assistGenerate">Vorschläge erstellen</button><div class="assist-grid" id="assistGallery" style="margin-top:12px"></div><p class="help">Wähle einen Vorschlag, um ihn als Bildmotiv in dein Design einzufügen.</p></dialog>
 <input class="file-input" id="cartFile" type="file" accept=".json,application/json" tabindex="-1" aria-label="Warenkorbdatei">
 <noscript><p>Bitte JavaScript aktivieren, um das Designstudio zu verwenden.</p></noscript>
-<script src="studio-i18n.js?v=art6"></script>
+<script src="studio-i18n.js?v=art7"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -772,7 +772,7 @@ if(typeof window!=='undefined'){
 </script>
 <script src="studio-image-tools.js?v=1"></script>
 <script src="studio-image-editor.js?v=1"></script>
-<script src="studio-templates.js?v=4"></script>
+<script src="studio-templates.js?v=5"></script>
 <script src="studio-commerce.js?v=art4"></script>
 </body></html>
 

@@ -9,6 +9,8 @@ const studioPreviewOnly=(location.hostname||'').endsWith('github.io');
 const productKeys=['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'];
 const initialProduct=productKeys.includes(studioParams.get('produkt'))?productKeys.indexOf(studioParams.get('produkt')):1;
 const translations={
+"Feuertiger": ["Fire Tiger", "Ildtiger"], "Bass & Bulldogge": ["Bass & Bulldog", "Bas & Bulldog"], "Leuchtfeuer": ["Beacon", "Fyrtårn"], "Rallye im Abendrot": ["Sunset Rally", "Rally i solnedgang"], "Mondwolf": ["Moon Wolf", "Måneulv"], "Ankerrose": ["Anchor Rose", "Ankerrose"], "Orbit Surfer": ["Orbit Surfer", "Orbit Surfer"], "Koi im Kreis": ["Koi Circle", "Koi i cirkel"], "Neon Beats": ["Neon Beats", "Neon Beats"], "Du kannst das Motiv bearbeiten oder durch dein eigenes Bild ersetzen.": ["Edit the artwork or replace it with your own image.", "Rediger motivet, eller erstat det med dit eget billede."],
+
 "Muttertag":["Mother’s Day", "Mors dag"],
 "Vatertag":["Father’s Day", "Fars dag"],
 "Valentinstag":["Valentine’s Day", "Valentinsdag"],

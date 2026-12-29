@@ -140,6 +140,30 @@
  ["Sternzeichen","Wassermann",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♒",.5,.43,.49,'Arial','accent'),text("AQUARIUS",.5,.81,.76,'Georgia')]],
  ["Sternzeichen","Fische",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♓",.5,.43,.49,'Arial','accent'),text("PISCES",.5,.81,.76,'Georgia')]]
  ];
+ const newPrints=[["Tiere & Pflanzen", "Feuertiger"], ["Haustiere", "Bass & Bulldogge"], ["Stadt & Region", "Leuchtfeuer"], ["Auto & Fahrzeuge", "Rallye im Abendrot"], ["Natur & Freizeit", "Mondwolf"], ["Symbole", "Ankerrose"], ["Lifestyle", "Orbit Surfer"], ["Tiere & Pflanzen", "Koi im Kreis"], ["Hobbys", "Neon Beats"]];
+ for(const [id,[category,title]] of newPrints.entries())templates.push([category,title,[{...photo(.5,.45,.90,.90,'rect'),print:id}]]);
+ const drawings=new Map();
+ function artwork(id){
+  if(!drawings.has(id))drawings.set(id,decode('print-'+id+'.webp').catch(e=>{drawings.delete(id);throw e}));
+  return drawings.get(id)
+ }
+ let samplePromise;
+ async function prepare(t){
+  const k=templates.indexOf(t),photos=t[2].filter(v=>v.type==='photo');
+  return Promise.all(photos.map(async(o,i)=>{
+   let im;
+   if(o.print!=null)im=await artwork(o.print);
+   else {
+    const sheet=await (samplePromise??=decode('design-samples.webp').catch(e=>{samplePromise=null;throw e}));
+    const k0=sampleIds[k],id=i?(k0===7?6:1):k0,unit=sheet.naturalWidth/4;
+    const c=document.createElement('canvas');c.width=c.height=Math.floor(unit-4);
+    c.getContext('2d').drawImage(sheet,(id%4)*unit+2,Math.floor(id/4)*unit+2,unit-4,unit-4,0,0,c.width,c.height);im=c
+   }
+   const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;c.getContext('2d').drawImage(im,0,0);
+   const src=c.toDataURL('image/png');imgCache.set(src,await decode(src));
+   return {src,name:tr(t[1])+'.png',aspect:1,pixelWidth:c.width,pixelHeight:c.height,imageFit:'cover'}
+  }))
+ }
  const cats=['Alle',...new Set(templates.map(t=>t[0]))];
  let selection=null,chosen=null,pending=null;
  const inks=()=>({primary:$('templatePrimary').value,accent:$('templateAccent').value});
@@ -152,6 +176,7 @@
  
   let photoIndex=0;
   for(const o of t[2]){if(o.type==='photo'){
+   if(o.print!=null){const size=o.scale*a.w;artwork(o.print).then(im=>g.drawImage(im,a.x+o.x*a.w-size/2,a.y+o.y*a.h-size/2,size,size)).catch(()=>{});continue}
    const k=sampleIds[templates.indexOf(t)],id=photoIndex++?(k===7?6:1):k;
    g.save();g.translate(a.x+o.x*a.w,a.y+o.y*a.h);const w=o.scale*a.w,h=o.heightScale*a.h;
    imagePath(g,o.imageShape,w,h);g.clip();
@@ -164,17 +189,32 @@
  function valid(){return selection&&selection.state===state&&selection.product===state.product&&selection.view===state.view&&current().some(o=>selection.ids.includes(o.id))}
  function slotDisplay(){
   const show=valid()&&selection.slots.length>0;$('templateSlots').hidden=!show;$('templateSlotButtons').replaceChildren();if(!show)return;
-  $('templateSlotHelp').textContent=tr('Füge deine Fotos zur Vorlage hinzu. Du kannst jedes Foto anschließend frei bearbeiten.');
+  $('templateSlotHelp').textContent=tr('Du kannst das Motiv bearbeiten oder durch dein eigenes Bild ersetzen.');
   for(const [i,s] of selection.slots.entries()){const b=document.createElement('button');const filled=current().some(o=>o.id===s.layer);b.type='button';b.textContent=filled?tr('Foto ersetzen')+' '+(i+1):tr('Foto hinzufügen')+' '+(i+1);b.onclick=()=>{chosen={selection,index:i};$('templateFile').click()};$('templateSlotButtons').append(b)}
  }
  const slug=name=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-');
- function use(t,autoUpload=true){
+ let loading=false;
+ async function use(t,autoUpload=true){
+  if(loading)return;loading=true;
+  const start=state,view=state.view,product=state.product;
+  try{
+  const pictures=await prepare(t);
+  if(start!==state||view!==state.view||product!==state.product||(autoUpload&&!dialog.open))return;
+
   const layers=t[2].filter(o=>o.type!=='photo').map(o=>{const v=base(o);delete v.ink;migrateObject(v,state.view,state.product);bounded(v);return v}),slots=t[2].filter(o=>o.type==='photo').map(o=>{const v={...o,type:'image'};migrateObject(v,state.view,state.product);const wide=v.scale;v.heightScale=wide*(o.heightScale/o.scale);bounded(v);return v});
   if(current().length+layers.length+slots.length>100){notify('Zu viele Ebenen.');return}
-  transact(()=>{current().push(...layers);state.selected=null;preview=false;resetView()});selection={state,product:state.product,view:state.view,ids:layers.map(l=>l.id),slots};slotDisplay();dialog.close();if(slots.length){chosen={selection,index:0};if(autoUpload)$('templateFile').click();else {$('templatePromptName').textContent=tr(t[1]);$('templateUploadPrompt').showModal()}}notify(slots.length?'Vorlage eingefügt. Füge jetzt deine Fotos hinzu.':'Vorlage eingefügt. Alle Ebenen sind einzeln bearbeitbar.')
+  let li=0,pi=0;
+  const ordered=t[2].map(o=>{
+   if(o.type!=='photo')return layers[li++];
+   const slot=slots[pi],v=base({...slot,...pictures[pi++]});delete v.print;delete v.ink;slot.layer=v.id;return v
+  });
+  transact(()=>{current().push(...ordered);state.selected=slots[0]?.layer||null;preview=false;resetView()});
+  selection={state,product:state.product,view:state.view,ids:ordered.map(l=>l.id),slots};slotDisplay();dialog.close();
+  notify('Vorlage eingefügt. Alle Ebenen sind einzeln bearbeitbar.')
+  }catch(e){notify('Bild konnte nicht verarbeitet werden.')}finally{loading=false}
  }
  function build(){
-  $('templateCards').replaceChildren();for(const t of templates){if($('templateCategory').value!=='Alle'&&$('templateCategory').value!==t[0])continue;if($('templateSearch').value.trim()&&!([t[0],t[1],tr(t[0]),tr(t[1])].join(' ').toLowerCase().includes($('templateSearch').value.trim().toLowerCase())))continue;const b=document.createElement('button'),label=document.createElement('strong'),note=document.createElement('span');b.type='button';b.className='template-card';label.textContent=tr(t[1]);const count=t[2].filter(o=>o.type==='photo').length;note.textContent=tr(t[0])+(count?' · '+count+' '+tr(count===1?'Foto':'Fotos'):'');b.append(thumbnail(t),label,note);b.onclick=()=>use(t);$('templateCards').append(b)}
+  $('templateCards').replaceChildren();for(const t of [...templates.slice(133),...templates.slice(0,133)]){if($('templateCategory').value!=='Alle'&&$('templateCategory').value!==t[0])continue;if($('templateSearch').value.trim()&&!([t[0],t[1],tr(t[0]),tr(t[1])].join(' ').toLowerCase().includes($('templateSearch').value.trim().toLowerCase())))continue;const b=document.createElement('button'),label=document.createElement('strong'),note=document.createElement('span');b.type='button';b.className='template-card';label.textContent=tr(t[1]);const count=t[2].filter(o=>o.type==='photo'&&o.print==null).length;note.textContent=tr(t[0])+(count?' · '+count+' '+tr(count===1?'Foto':'Fotos'):'');b.append(thumbnail(t),label,note);b.onclick=()=>use(t);$('templateCards').append(b)}
  }
  for(const cat of cats){const opt=document.createElement('option');opt.value=cat;opt.textContent=tr(cat);$('templateCategory').append(opt)}
  $('templateCategory').value='Alle';
@@ -184,7 +224,5 @@
  window.mjTakeTemplateSlot=()=>{const p=pending;pending=null;return p};
  window.mjTemplatePhotoDone=(index,id)=>{if(valid()&&selection.slots[index-1]){selection.slots[index-1].layer=id;slotDisplay()}};
  window.mjUpdateTemplateSlots=slotDisplay;
- $('templatePromptUpload').onclick=()=>{$('templateUploadPrompt').close();if(valid()){chosen={selection,index:0};$('templateFile').click()}};
- $('templatePromptSkip').onclick=()=>$('templateUploadPrompt').close();
  const requested=studioParams.get('vorlage');if(requested){const t=templates.find(v=>slug(v[1])===requested);if(t){$('templatePrimary').value=state.color===1?'#202020':'#ffffff';$('templateAccent').value='#e7b655';use(t,false)}}
 })();
