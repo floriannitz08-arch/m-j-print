@@ -1,0 +1,8 @@
+/* Localised live type over the two lines of the original 480-unit logo. */
+.mj-wordmark{display:inline-block;position:relative;vertical-align:middle;line-height:0;flex:none;max-width:100%}
+.mj-wordmark>img{display:block}
+.mj-wordmark>.mj-tag{display:none;position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+html:lang(en) .mj-wordmark>.mj-tag-en,html:lang(da) .mj-wordmark>.mj-tag-da{display:block}
+.mj-wordmark .mj-tag>span{display:flex;position:absolute;justify-content:center;align-items:center;background:#000;color:#f3f3f3;font-family:Arial,Helvetica,sans-serif;font-style:italic;font-weight:900;line-height:1;letter-spacing:0;white-space:nowrap;text-shadow:0 .15cqw .15cqw #888;left:17.65%;right:17.65%;top:60.5%;height:5.95%;font-size:3.85cqw}
+.mj-wordmark .mj-tag>span+span{left:22%;right:22%;top:66.2%;height:5.1%;font-size:4.35cqw}
+.mj-wordmark .mj-tag-da>span+span{font-size:3.45cqw}
