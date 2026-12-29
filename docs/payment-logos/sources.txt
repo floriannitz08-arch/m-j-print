@@ -1,0 +1,17 @@
+Payment logo artwork / Bildquellen / Logokilder
+
+Datatrans payment-logos (https://github.com/datatrans/payment-logos)
+Source paths (unmodified artwork):
+Visa: https://github.com/datatrans/payment-logos/blob/main/assets/cards/visa.svg
+Mastercard: https://github.com/datatrans/payment-logos/blob/main/assets/cards/mastercard.svg
+American Express: https://github.com/datatrans/payment-logos/blob/main/assets/cards/american-express.svg
+PayPal: https://github.com/datatrans/payment-logos/blob/main/assets/apm/paypal.svg
+Klarna: https://github.com/datatrans/payment-logos/blob/main/assets/apm/klarna.svg
+Apple Pay: https://github.com/datatrans/payment-logos/blob/main/assets/wallets/apple-pay.svg
+Google Pay: https://github.com/datatrans/payment-logos/blob/main/assets/wallets/google-pay.svg
+
+Collection license: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Full license: LICENSE.txt
+
+Brand names and marks belong to their respective owners; the logos identify payment methods considered for future use and do not imply acceptance, affiliation or endorsement. Online payments are not currently available.

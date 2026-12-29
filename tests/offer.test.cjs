@@ -5,12 +5,19 @@ const path=require('node:path');
 const vm=require('node:vm');
 const docs=path.join(__dirname,'..','docs');
 const source=fs.readFileSync(path.join(docs,'studio-offer.js'),'utf8');
-test('three homepages show only the two manual payment methods',()=>{
+test('three homepages distinguish current manual payments from seven explicitly unavailable online methods',()=>{
  for(const page of ['index.html','en.html','da.html']){
   const html=fs.readFileSync(path.join(docs,page),'utf8');
   const footer=html.match(/<section class="payment-footer"[\s\S]*?<\/section>/)[0];
-  assert.deepEqual([...footer.matchAll(/<li>(.*?)<\/li>/g)].map(v=>v[1]),({'index.html':['Vorkasse (Banküberweisung)','Kauf auf Rechnung'],'en.html':['Advance bank transfer','Payment by invoice'],'da.html':['Forudbetaling via bankoverførsel','Betaling via faktura']})[page]);
-  assert.doesNotMatch(footer,/Visa|Mastercard|PayPal|Klarna|Apple Pay|Google Pay|Amazon Pay|SEPA|\bLink\b|iDEAL|Bancontact|EPS/);
+  const current=footer.match(/<ul class="payment-methods">[\s\S]*?<\/ul>/)[0];
+  assert.deepEqual([...current.matchAll(/<li>(.*?)<\/li>/g)].map(v=>v[1]),({'index.html':['Vorkasse (Banküberweisung)','Kauf auf Rechnung'],'en.html':['Advance bank transfer','Payment by invoice'],'da.html':['Forudbetaling via bankoverførsel','Betaling via faktura']})[page]);
+  assert.doesNotMatch(current,/Visa|Mastercard|American Express|PayPal|Klarna|Apple Pay|Google Pay/);
+  const planned=footer.match(/<div class="planned-payments"[\s\S]*?<\/div>/)[0];
+  assert.match(planned,/<p class="payment-unavailable">(?:Noch nicht verfügbar|Not yet available|Endnu ikke tilgængelige)\.<\/p>/);
+  const logos=[...planned.matchAll(/<img src="(payment-logos\/[^"]+\.svg)" width="120" height="80" alt="([^"]+)" loading="lazy" decoding="async">/g)];
+  assert.deepEqual(logos.map(match=>match[2]),['Visa','Mastercard','American Express','PayPal','Klarna','Apple Pay','Google Pay']);
+  for(const [,src] of logos) assert.ok(fs.existsSync(path.join(docs,src)),src);
+  assert.doesNotMatch(footer,/Amazon Pay|SEPA|\bLink\b|iDEAL|Bancontact|EPS/);
  }
 });
 test('offer mounts the Stripe form only on request, uses confirmation and verifies server status',async()=>{

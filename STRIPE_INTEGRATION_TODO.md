@@ -3,7 +3,7 @@
 ## Stand
 Die geschützte Angebotsseite `docs/angebot.html` verwendet Stripe Checkout Form (eingebettet, Stripe.js Dahlia). Der Anbieter zeigt die für das Geschäft, den Kunden, die Währung und das Gerät verfügbaren Zahlungsmethoden dynamisch an. PayPal bleibt zusätzlich als eigener Zahlungsanbieter erhalten. Stripe-Zahlungen sind auf GitHub Pages nicht funktionsfähig; der Node-Server mit privater Konfiguration ist erforderlich.
 
-Die Startseiten DE/EN/DA zeigen derzeit nur Vorkasse (Banküberweisung) und Kauf auf Rechnung nach persönlicher Freigabe. Stripe und PayPal bleiben im Code für später vorbereitet, aber sämtliche Onlinezahlungen sind durch `ORDER_PAYMENT_POLICY=manual` und `PAYMENTS_ENABLED=false` standardmäßig deaktiviert. Onlinezahlungs-Tests ausschließlich in einer separaten Sandbox mit explizitem `ORDER_PAYMENT_POLICY=online` ausführen.
+Die Startseiten DE/EN/DA nennen Vorkasse (Banküberweisung) und Kauf auf Rechnung als aktuell mögliche Zahlungsarten nach persönlicher Freigabe. Visa, Mastercard, American Express, PayPal, Klarna, Apple Pay und Google Pay werden separat mit unveränderten Markenlogos als in Vorbereitung und ausdrücklich noch nicht verfügbar gezeigt. Stripe und PayPal bleiben im Code für später vorbereitet, aber sämtliche Onlinezahlungen sind durch `ORDER_PAYMENT_POLICY=manual` und `PAYMENTS_ENABLED=false` standardmäßig deaktiviert. Onlinezahlungs-Tests ausschließlich in einer separaten Sandbox mit explizitem `ORDER_PAYMENT_POLICY=online` ausführen.
 
 ## Vor dem ersten Test
 - Node-Hosting (z. B. IONOS VPS mit Node.js 24+) mit HTTPS und dauerhafter privater Speicherung bereitstellen. Domain/DNS erst nach Tests umstellen.
