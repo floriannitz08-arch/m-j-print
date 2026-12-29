@@ -9,7 +9,7 @@
  <div class="nav" aria-label="Verwaltungsbereiche"><button id="navOrders" aria-pressed="true" class="nav-btn">Aufträge &amp; Anfragen</button><button id="navCatalog" aria-pressed="false" class="nav-btn">Artikel &amp; Bilder</button></div>
  <p id="adminStatus" role="status" aria-live="polite"></p>
  <section id="ordersPanel">
-  <div class="stats"><div class="card stat"><span>Alle Aufträge &amp; Anfragen</span><strong id="metricAll">–</strong></div><div class="card stat"><span>Neu</span><strong id="metricNew">–</strong></div><div class="card stat"><span>In Bearbeitung</span><strong id="metricActive">–</strong></div><div class="card stat"><span>Bezahlt</span><strong id="metricPaid">–</strong></div></div>
+  <div class="stats"><div class="card stat"><span>Alle Aufträge &amp; Anfragen</span><strong id="metricAll">–</strong></div><div class="card stat"><span>Neu</span><strong id="metricNew">–</strong></div><div class="card stat"><span>In Bearbeitung</span><strong id="metricActive">–</strong></div><div class="card stat"><span id="metricPaidLabel">Zahlungen bestätigt</span><strong id="metricPaid">–</strong></div></div>
   <div class="orders-layout">
    <section class="card order-list-card"><h2>Auftragseingang</h2><form id="searchForm" class="search"><label class="sr-only" for="orderSearch">Aufträge suchen</label><input type="search" id="orderSearch" placeholder="Name, E-Mail, Referenz …" maxlength="120"><button class="secondary" type="submit">Suchen</button><label class="sr-only" for="orderFilter">Status filtern</label><select id="orderFilter"><option value="all">Alle Aufträge</option><option value="new">Neu</option><option value="active">In Bearbeitung</option><option value="paid">Bezahlt</option><option value="completed">Abgeschlossen</option></select></form>
    <div id="adminList" class="order-list"></div><div class="pager"><button id="prevPage" class="secondary" disabled>Zurück</button><span id="pageInfo">Seite 1</span><button id="nextPage" class="secondary" disabled>Weiter</button></div></section>
@@ -33,4 +33,4 @@
    <button id="saveProduct" type="submit" class="primary wide">Änderungen speichern</button><button id="cancelProduct" type="button" class="secondary wide">Änderungen verwerfen</button>
   </form></section></div>
  </section>
-</div></main><footer>M&amp;J Print · Interne Verwaltung</footer><script src="studio-admin.js?v=dashboard1"></script></body></html>
+</div></main><footer>M&amp;J Print · Interne Verwaltung</footer><script src="studio-admin.js?v=payments2"></script></body></html>

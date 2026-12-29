@@ -25,5 +25,5 @@ test('offer mounts the Stripe form only on request, uses confirmation and verifi
  vm.runInNewContext(source,context);await new Promise(setImmediate);assert.deepEqual(calls,['offer']);assert.equal(handler,undefined);
  const el=id=>document.getElementById(id);el('purchaseConsent').checked=true;el('purchaseConsent').onchange();assert.equal(el('payStripe').disabled,false);
  await el('payStripe').onclick();assert.equal(typeof handler,'function');assert.equal(el('checkout-form').hidden,false);assert.equal(el('payPaypal').disabled,true);
- await handler('event');assert.equal(confirmed,true);assert.equal(formDestroyed,true);assert.deepEqual(calls,['offer','start-payment','confirm-payment']);assert.match(el('paymentStatus').textContent,/Bezahlt/);
+ await handler('event');assert.equal(confirmed,true);assert.equal(formDestroyed,true);assert.deepEqual(calls,['offer','start-payment','confirm-payment']);assert.match(el('paymentStatus').textContent,/Testzahlung/);assert.match(el('publicStatus').textContent,/kein echtes Geld/);
 });

@@ -38,7 +38,7 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
  if(url.endsWith('/FAKEORDER123'))return send(ppOrder);
  throw Error('unexpected provider '+url)
  };
- const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_PUBLISHABLE_KEY:'pk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
+ const {app,dataReady}=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'http://localhost:8080',ADMIN_TOKEN:token,QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',PAYMENT_MODE:'sandbox',STRIPE_SECRET_KEY:'rk_test_fake',STRIPE_PUBLISHABLE_KEY:'pk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',PAYPAL_CLIENT_ID:'fake',PAYPAL_CLIENT_SECRET:'fake'},fetchImpl:pretend,sendQuoteMail:async()=>{}});
  await dataReady;
  try{
   await new Promise((resolve,reject)=>{app.once('error',reject);app.listen(0,'127.0.0.1',resolve)});
@@ -68,7 +68,7 @@ test('full quote, admin approval, Stripe and PayPal workflows with simulated pro
   stripeSession.payment_status='paid';
   const event2=JSON.stringify({type:'checkout.session.async_payment_succeeded',data:{object:stripeSession}}),sig2=createHmac('sha256','whsec_fake').update(ts+'.'+event2).digest('hex');
   hook=await fetch(base+'stripe-webhook',{method:'POST',headers:{'Stripe-Signature':'t='+ts+',v1='+sig2},body:event2});assert.equal(hook.status,200);
-  assert.equal((await call('offer',q))[1].paid,true);
+  assert.equal((await call('offer',q))[1].paid,true);assert.equal(JSON.parse(await fs.readFile(path.join(data,q.id+'.json'),'utf8')).paid.mode,'sandbox');
   assert.equal((await call('start-payment',{...q,provider:'stripe',accepted:true}))[0],409);
   const q2=await create(5290);assert.equal((await call('start-payment',{...q2,provider:'paypal',accepted:true}))[0],200);
   assert.equal((await call('confirm-payment',{...q2,capture:true}))[1].paid,false);assert.equal(captureCount,0);
@@ -120,4 +120,19 @@ test('five standard textile colours; MOQ of 10 across sizes and designs for a sp
  raw.items[1].specialColor='Flieder';raw.items[1].product=2;assert.throws(()=>validateQuote(raw),/Mindestabnahme/);
  raw.items=[{...item,color:12,qty:{M:10}}];delete raw.items[0].specialColor;assert.equal(validateQuote(raw).items[0].specialColor,'Gelb');
  raw.items[0].specialColor='';assert.throws(()=>validateQuote(raw),/Sonderfarbe angeben/);
+});
+
+test('sandbox and live cannot share a persistent data directory; restricted keys supported',async()=>{
+ const data=await fs.mkdtemp(path.join(root,'data-test-'));let first,second,third;
+ try{
+  first=createShop({env:{DATA_DIR:data,PAYMENT_MODE:'sandbox',ADMIN_TOKEN:'b'.repeat(48),QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',STRIPE_SECRET_KEY:'rk_test_example',STRIPE_PUBLISHABLE_KEY:'pk_test_example',STRIPE_WEBHOOK_SECRET:'whsec_example'},sendQuoteMail:async()=>{}});
+  await first.dataReady;assert.equal(first.providers.stripe,true);
+  assert.equal(JSON.parse(await fs.readFile(path.join(data,'payment-environment.json'),'utf8')).mode,'sandbox');
+  second=createShop({env:{DATA_DIR:data,PUBLIC_ORIGIN:'https://mj-print.de',PAYMENT_MODE:'live'}});
+  await assert.rejects(second.dataReady,/anderen Zahlungsumgebung/);
+  const marker=JSON.parse(await fs.readFile(path.join(data,'payment-environment.json'),'utf8'));assert.equal(marker.mode,'sandbox');
+  const other=path.join(data,'live');third=createShop({env:{DATA_DIR:other,PUBLIC_ORIGIN:'https://mj-print.de',PAYMENT_MODE:'live',ADMIN_TOKEN:'b'.repeat(48),QUOTES_ENABLED:'true',PAYMENTS_ENABLED:'true',LIVE_PAYMENTS_CONFIRMED:'true',STRIPE_SECRET_KEY:'rk_live_example',STRIPE_PUBLISHABLE_KEY:'pk_live_example',STRIPE_WEBHOOK_SECRET:'whsec_example'},sendQuoteMail:async()=>{}});
+  await third.dataReady;assert.equal(third.providers.stripe,true);
+  assert.equal(JSON.parse(await fs.readFile(path.join(other,'payment-environment.json'),'utf8')).mode,'live');
+ }finally{await fs.rm(data,{recursive:true,force:true})}
 });

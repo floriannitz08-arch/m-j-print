@@ -18,7 +18,7 @@
   const any=q.providers.stripe||q.providers.paypal;$('paymentArea').hidden=q.paid||!any;$('refreshPayment').hidden=q.paid||!q.paymentProvider;
   $('payStripe').hidden=!q.providers.stripe||!!(q.paymentProvider&&q.paymentProvider!=='stripe');$('payPaypal').hidden=!q.providers.paypal||!!(q.paymentProvider&&q.paymentProvider!=='paypal');
   if(q.paid||!any)clearForm();
-  if(q.paid){status('Zahlung bestätigt. Vielen Dank! M&J Print prüft die Fertigstellung deines Auftrags.');$('paymentStatus').textContent='Bezahlt: '+currency(q.offer.totalCents)}
+  if(q.paid){status(q.paymentMode==='sandbox'?'Testzahlung bestätigt. Es wurde kein echtes Geld abgebucht.':'Zahlung bestätigt. Vielen Dank! M&J Print prüft die Fertigstellung deines Auftrags.');$('paymentStatus').textContent=(q.paymentMode==='sandbox'?'Testzahlung: ':'Bezahlt: ')+currency(q.offer.totalCents)}
   else {
    if(q.paymentMode==='sandbox')status('Zahlungs-Testumgebung. Es wird kein reales Geld abgebucht.');
    else if(!any)status('Die Onlinezahlung ist nicht verfügbar. Bitte kontaktiere M&J Print.');

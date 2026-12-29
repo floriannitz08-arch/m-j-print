@@ -24,7 +24,7 @@
  $('loginForm').onsubmit=async e=>{e.preventDefault();const password=$('adminToken').value;$('adminToken').value='';$('loginButton').disabled=true;try{await api('login',{password});loggedIn()}catch(e){$('loginStatus').textContent=e.message}finally{$('loginButton').disabled=false}};
  $('logout').onclick=async()=>{try{await api('logout',{});clearSession('Abgemeldet.')}catch(e){status('Abmeldung nicht bestätigt. Bitte Browser schließen. '+e.message)}};
  $('refreshAll').onclick=()=>tab==='orders'?refreshOrders():refreshCatalog(true);
- function tag(r){return r.paid?'Bezahlt':paymentStates[r.paymentState]||states[r.state]||'Anfrage'}
+ function tag(r){return r.paid?(r.paid.mode==='sandbox'||r.paymentMode==='sandbox'?'Testzahlung bestätigt':'Bezahlt'):paymentStates[r.paymentState]||states[r.state]||'Anfrage'}
  function renderList(){
   const list=$('adminList');list.replaceChildren();if(!records.length){list.append(node('p','Keine passenden Aufträge.','muted'));return}
   for(const r of records){const b=node('button',null,'order-item');b.type='button';b.classList.toggle('selected',detail?.id===r.id);const top=node('div',null,'order-row'),badge=node('span',tag(r),'status-tag'+(r.paid?' paid':''));top.append(node('strong',r.reference),badge);b.append(top,node('span',r.customer.name||'—'),node('small',new Date(r.createdAt).toLocaleString('de-DE')+' · '+(workflows[r.workflow]||'Neu')+' · '+r.items.reduce((n,i)=>n+i.quantity,0)+' Stück'));b.onclick=()=>loadDetail(r.id,true);list.append(b)}
@@ -33,6 +33,7 @@
   const serial=++listRequest;
   try{const params=new URLSearchParams({q:$('orderSearch').value,filter:$('orderFilter').value,page:String(page)}),out=await api('list?'+params);if(serial!==listRequest||!logged)return;
    records=out.quotes;page=out.page;pages=out.pages;if(page>pages){page=pages;return refreshOrders()}
+   $('metricPaidLabel').textContent=out.paymentMode==='sandbox'?'Testzahlungen bestätigt':'Bezahlt';
    for(const [id,k] of [['metricAll','all'],['metricNew','new'],['metricActive','active'],['metricPaid','paid']])$(id).textContent=out.counts[k];
    $('prevPage').disabled=page<=1;$('nextPage').disabled=page>=pages;$('pageInfo').textContent='Seite '+page+' von '+pages+' · '+out.total;renderList();status(out.total+' Auftrag/Aufträge gefunden.');
   }catch(e){if(logged)status(e.message)}

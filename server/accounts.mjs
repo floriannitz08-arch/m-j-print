@@ -120,7 +120,7 @@ export function createAccounts({env,origin,data,baseReady,clock=Date.now,sendMai
    if(route==='/api/account/orders'&&req.method==='GET'){
     const u=accountRequired(req);throttle(req,'orders',60,60000);
     const ids=db.prepare('SELECT quote FROM customer_quotes WHERE customer=? ORDER BY created DESC LIMIT 50').all(u.id);
-    const records=await Promise.all(ids.map(async row=>{try{const r=await loadQuote(row.quote);return r?{reference:r.reference,createdAt:r.createdAt,state:r.state,paid:!!r.paid,totalCents:r.offer?.totalCents??null}:null}catch{return null}}));
+    const records=await Promise.all(ids.map(async row=>{try{const r=await loadQuote(row.quote);return r?{reference:r.reference,createdAt:r.createdAt,state:r.state,paid:!!r.paid,paymentMode:r.paid?.mode||(env.PAYMENT_MODE==='live'?'live':'sandbox'),totalCents:r.offer?.totalCents??null}:null}catch{return null}}));
     return json(res,200,{orders:records.filter(Boolean)})
    }
    assert(req.method==='POST','METHOD_NOT_ALLOWED',405);
