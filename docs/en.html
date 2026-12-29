@@ -6,6 +6,13 @@ body{isolation:isolate}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("textildruck-hintergrund.webp") center center / cover no-repeat;opacity:.42}
 @media(max-width:700px){body::before{background-position:78% center;opacity:.29}}
 @media(forced-colors:active),(prefers-reduced-data:reduce){body::before{display:none}}
+
+/* Leicht transparente Flächen; Inhalte selbst bleiben vollständig deckend. */
+header,footer{background-color:rgba(0,0,0,.86)}
+.panel,article{background-color:rgba(23,23,23,.84)}
+.photo{background-color:rgba(0,0,0,.90)}
+.payment-methods li{background-color:rgba(23,22,17,.88)}
+@media(forced-colors:active){header,footer,.panel,article,.photo,.payment-methods li{background-color:Canvas}}
 </style><link rel="canonical" href="https://floriannitz08-arch.github.io/m-j-print/en.html">
 <link rel="icon" type="image/webp" href="logo-neu.webp">
 <link rel="alternate" hreflang="de" href="https://floriannitz08-arch.github.io/m-j-print/">
