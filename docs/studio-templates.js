@@ -1,7 +1,7 @@
 'use strict';
 // Templates are original, local, layered vector compositions. Photos are supplied by the user.
 (()=>{
- const dialog=$('templateDialog'),cats=['Alle','Haustiere','Paare','Verein & Sport','Familie','Geburtstag','Beruf & Firma','Feiern','Natur & Freizeit'];
+ const dialog=$('templateDialog');
  const text=(v,x,y,scale,font='Impact',ink='primary')=>({type:'text',text:v,x,y,scale,font,weight:'bold',ink});
  const shape=(v,x,y,scale,ink='accent',rotation=0)=>({type:'shape',shape:v,x,y,scale,ink,rotation});
  const photo=(x,y,w,h=w,imageShape='circle')=>({type:'photo',x,y,scale:w,heightScale:h,imageShape});
@@ -37,14 +37,118 @@
  ['Feiern','Hochzeit',[shape('doubleHeart',.5,.18,.46),text('NAME & NAME',.5,.53,.85,'Georgia'),text('UNSER TAG',.5,.78,.65),shape('heart',.5,.96,.10)]],
  ['Natur & Freizeit','Adventure',[shape('mountain',.5,.29,.80),shape('sun',.75,.12,.20),text('ADVENTURE',.5,.65,.87),text('OUTDOOR CLUB',.5,.83,.80,'Georgia')]],
  ['Natur & Freizeit','Flower power',[shape('flower',.5,.22,.40),shape('leaf',.18,.61,.24,'accent',-20),shape('leaf',.82,.61,.24,'accent',20),text('FLOWER',.5,.58,.64,'Georgia'),text('POWER',.5,.79,.61,'Georgia')]],
- ['Natur & Freizeit','Musikliebe',[shape('music',.5,.25,.40),text('MUSIC IS LIFE',.5,.59,.88),shape('sparkle',.22,.82,.15),shape('sparkle',.78,.82,.15),text('DEIN SOUND',.5,.90,.55,'Georgia')]]
+ ['Natur & Freizeit','Musikliebe',[shape('music',.5,.25,.40),text('MUSIC IS LIFE',.5,.59,.88),shape('sparkle',.22,.82,.15),shape('sparkle',.78,.82,.15),text('DEIN SOUND',.5,.90,.55,'Georgia')]],
+ ["Muttertag","Herz für Mama",[shape("heartOutline",.5,.23,.42),text("MAMA",.5,.55,.88,'Impact'),text("DU BIST MEIN ZUHAUSE",.5,.79,.80,'Georgia','accent')]],
+ ["Muttertag","Blumengruß",[shape("daisy",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("BEST MUM",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("LOVE ALWAYS",.5,.92,.79,'Georgia')]],
+ ["Muttertag","Mein Lieblingsmensch",[text("MAMA",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("heart",.17,.77,.15),shape('sparkle',.83,.77,.15),text("FÜR IMMER",.5,.92,.78,'Georgia')]],
+ ["Vatertag","Papa Abzeichen",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("badge",.50,.25,.37),text("PAPA",.5,.58,.85,'Impact'),text("MEIN HELD",.5,.83,.80,'Georgia','accent')]],
+ ["Vatertag","Vater und Kind",[text("DAD & ME",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("star",.17,.77,.15),shape('sparkle',.83,.77,.15),text("GEMEINSAM STARK",.5,.92,.78,'Georgia')]],
+ ["Vatertag","Papa Deluxe",[shape("crown",.5,.23,.42),text("PAPA",.5,.55,.88,'Impact'),text("MIT HERZ UND HUMOR",.5,.79,.80,'Georgia','accent')]],
+ ["Valentinstag","Herzen im Takt",[shape("doubleHeart",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("LOVE YOU",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("TODAY & ALWAYS",.5,.92,.79,'Georgia')]],
+ ["Valentinstag","Mein Herzfoto",[text("YOU & ME",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("heart",.17,.77,.15),shape('sparkle',.83,.77,.15),text("LOVE",.5,.92,.78,'Georgia')]],
+ ["Hochzeit & JGA","Brautteam",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("ring",.50,.25,.37),text("TEAM BRAUT",.5,.58,.85,'Impact'),text("DER GROSSE TAG",.5,.83,.80,'Georgia','accent')]],
+ ["Hochzeit & JGA","Bräutigam Crew",[shape("bow",.5,.23,.42),text("TEAM BRÄUTIGAM",.5,.55,.88,'Impact'),text("LET'S CELEBRATE",.5,.79,.80,'Georgia','accent')]],
+ ["Hochzeit & JGA","Hochzeitserinnerung",[text("UNSER JA",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("doubleHeart",.17,.77,.15),shape('sparkle',.83,.77,.15),text("NAME & NAME",.5,.92,.78,'Georgia')]],
+ ["Karneval & Fasching","Konfetti Crew",[shape("sparkle",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("KONFETTI",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("IM HERZEN",.5,.92,.79,'Georgia')]],
+ ["Karneval & Fasching","Karnevalskönig",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("crown",.50,.25,.37),text("KARNEVAL",.5,.58,.85,'Impact'),text("PARTY MODE",.5,.83,.80,'Georgia','accent')]],
+ ["Weihnachten","Winterwald",[shape("tree",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("WINTER",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("ZAUBER",.5,.92,.79,'Georgia')]],
+ ["Weihnachten","Familienweihnacht",[text("FAMILY CHRISTMAS",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("tree",.17,.77,.15),shape('sparkle',.83,.77,.15),text("MIT LIEBE",.5,.92,.78,'Georgia')]],
+ ["Weihnachten","Festlicher Stern",[shape("starOutline",.5,.23,.42),text("MERRY",.5,.55,.88,'Impact'),text("CHRISTMAS",.5,.79,.80,'Georgia','accent')]],
+ ["Weihnachten","Wichtel-Team",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("gift",.50,.25,.37),text("WICHTEL CREW",.5,.58,.85,'Impact'),text("WINTER 2026",.5,.83,.80,'Georgia','accent')]],
+ ["Ostern","Osterfreude",[shape("egg",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("HAPPY EASTER",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("FRÜHLINGSLIEBE",.5,.92,.79,'Georgia')]],
+ ["Ostern","Osterfoto",[text("OSTERGRUSS",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("flower",.17,.77,.15),shape('sparkle',.83,.77,.15),text("FÜR DICH",.5,.92,.78,'Georgia')]],
+ ["Halloween","Kürbisnacht",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("pumpkin",.50,.25,.37),text("SPOOKY",.5,.58,.85,'Impact'),text("NIGHT CREW",.5,.83,.80,'Georgia','accent')]],
+ ["Halloween","Schaurig schön",[shape("skull",.5,.23,.42),text("BOO!",.5,.55,.88,'Impact'),text("HAPPY HALLOWEEN",.5,.79,.80,'Georgia','accent')]],
+ ["Silvester","Neues Jahr",[shape("sparkle",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("HELLO 2027",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("NEUE ABENTEUER",.5,.92,.79,'Georgia')]],
+ ["Silvester","Mitternachtscrew",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("star",.50,.25,.37),text("MIDNIGHT",.5,.58,.85,'Impact'),text("PARTY CREW",.5,.83,.80,'Georgia','accent')]],
+ ["Oktoberfest","Festzelt Runde",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("beer",.50,.25,.37),text("FESTZELT",.5,.58,.85,'Impact'),text("MIT FREUNDEN",.5,.83,.80,'Georgia','accent')]],
+ ["Oktoberfest","Wiesn Erinnerung",[text("PARTY",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("heart",.17,.77,.15),shape('sparkle',.83,.77,.15),text("MIT HERZ",.5,.92,.78,'Georgia')]],
+ ["Schule & Abschluss","Geschafft",[shape("gradCap",.5,.23,.42),text("GESCHAFFT",.5,.55,.88,'Impact'),text("KLASSE 2026",.5,.79,.80,'Georgia','accent')]],
+ ["Schule & Abschluss","Klassenfoto",[text("UNSERE KLASSE",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("book",.17,.77,.15),shape('sparkle',.83,.77,.15),text("GEMEINSAM",.5,.92,.78,'Georgia')]],
+ ["Schule & Abschluss","Abschlusscrew",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("badge",.50,.25,.37),text("ABSCHLUSS",.5,.58,.85,'Impact'),text("NEUE KAPITEL",.5,.83,.80,'Georgia','accent')]],
+ ["Baby & Familie","Familienzuwachs",[shape("heart",.5,.23,.42),text("KLEINES WUNDER",.5,.55,.88,'Impact'),text("GROSSE LIEBE",.5,.79,.80,'Georgia','accent')]],
+ ["Baby & Familie","Unser Nachwuchs",[text("HALLO WELT",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("star",.17,.77,.15),shape('sparkle',.83,.77,.15),text("UNSER BABY",.5,.92,.78,'Georgia')]],
+ ["Baby & Familie","Geschwister",[shape("doubleHeart",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("TEAM GESCHWISTER",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("FÜR IMMER",.5,.92,.79,'Georgia')]],
+ ["Freundschaft","Beste Freunde",[text("BEST FRIENDS",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("infinity",.17,.77,.15),shape('sparkle',.83,.77,.15),text("ALWAYS TOGETHER",.5,.92,.78,'Georgia')]],
+ ["Freundschaft","Freunde fürs Leben",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("heartOutline",.50,.25,.37),text("UNSER TEAM",.5,.58,.85,'Impact'),text("ECHTE FREUNDSCHAFT",.5,.83,.80,'Georgia','accent')]],
+ ["Geburtstag","Volljährig",[shape("star",.5,.16,.28),text("18",.5,.52,.53,'Impact'),text("ENDLICH ERWACHSEN",.5,.86,.83,'Georgia','accent')]],
+ ["Geburtstag","Runder Geburtstag",[shape("crown",.5,.16,.28),text("50",.5,.52,.53,'Impact'),text("JAHRE ABENTEUER",.5,.86,.83,'Georgia','accent')]],
+ ["Geburtstag","Geburtsjahr",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("badge",.50,.25,.37),text("EST. 1996",.5,.58,.85,'Impact'),text("ORIGINAL",.5,.83,.80,'Georgia','accent')]],
+ ["Essen & Trinken","Kaffeepause",[shape("coffee",.5,.23,.42),text("COFFEE",.5,.55,.88,'Impact'),text("FIRST",.5,.79,.80,'Georgia','accent')]],
+ ["Essen & Trinken","Pizza-Abend",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("pizza",.50,.25,.37),text("PIZZA CLUB",.5,.58,.85,'Impact'),text("GOOD TIMES",.5,.83,.80,'Georgia','accent')]],
+ ["Essen & Trinken","Grillrunde",[shape("flame",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("GRILL CREW",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("FEUER & FREUNDE",.5,.92,.79,'Georgia')]],
+ ["Essen & Trinken","Gemütlicher Abend",[shape("beer",.5,.23,.42),text("PROST",.5,.55,.88,'Impact'),text("AUF UNS",.5,.79,.80,'Georgia','accent')]],
+ ["Hobbys","Gaming Nacht",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("gamepad",.50,.25,.37),text("GAME MODE",.5,.58,.85,'Impact'),text("ON",.5,.83,.80,'Georgia','accent')]],
+ ["Hobbys","Fotoabenteuer",[shape("camera",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("STAY CURIOUS",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("CAPTURE LIFE",.5,.92,.79,'Georgia')]],
+ ["Hobbys","Leseliebe",[shape("book",.5,.23,.42),text("BOOK CLUB",.5,.55,.88,'Impact'),text("ONE MORE PAGE",.5,.79,.80,'Georgia','accent')]],
+ ["Hobbys","Gartenzeit",[shape("flower",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("GARTENZEIT",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("WACHSEN & BLÜHEN",.5,.92,.79,'Georgia')]],
+ ["Hobbys","Musik im Kopf",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("headphones",.50,.25,.37),text("MUSIC MODE",.5,.58,.85,'Impact'),text("ON",.5,.83,.80,'Georgia','accent')]],
+ ["Verein & Sport","Fitness Club",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("dumbbell",.50,.25,.37),text("STRONGER",.5,.58,.85,'Impact'),text("EVERY DAY",.5,.83,.80,'Georgia','accent')]],
+ ["Verein & Sport","Radelcrew",[shape("bike",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("RIDE TOGETHER",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("UNTERWEGS",.5,.92,.79,'Georgia')]],
+ ["Verein & Sport","Outdoor Yoga",[shape("sun",.5,.23,.42),text("BREATHE",.5,.55,.88,'Impact'),text("BALANCE & FLOW",.5,.79,.80,'Georgia','accent')]],
+ ["Verein & Sport","Fußball Fan",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("ball",.50,.25,.37),text("MATCH DAY",.5,.58,.85,'Impact'),text("UNSER TEAM",.5,.83,.80,'Georgia','accent')]],
+ ["Fanartikel","Heimspiel",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("shield",.50,.25,.37),text("HEIMSPIEL",.5,.58,.85,'Impact'),text("UNSER TEAM",.5,.83,.80,'Georgia','accent')]],
+ ["Fanartikel","Supporter Foto",[text("SUPPORT CREW",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("star",.17,.77,.15),shape('sparkle',.83,.77,.15),text("TEAM NAME",.5,.92,.78,'Georgia')]],
+ ["Fanartikel","Fan Club",[shape("laurel",.5,.23,.42),text("FAN CLUB",.5,.55,.88,'Impact'),text("GEMEINSAM STARK",.5,.79,.80,'Georgia','accent')]],
+ ["Auto & Fahrzeuge","Roadtrip",[shape("car",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("ROAD TRIP",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("LET'S GO",.5,.92,.79,'Georgia')]],
+ ["Auto & Fahrzeuge","Schrauber",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("bolt",.50,.25,.37),text("GARAGE CREW",.5,.58,.85,'Impact'),text("MIT LEIDENSCHAFT",.5,.83,.80,'Georgia','accent')]],
+ ["Auto & Fahrzeuge","Mein Fahrzeug",[text("MY RIDE",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("car",.17,.77,.15),shape('sparkle',.83,.77,.15),text("MY RULES",.5,.92,.78,'Georgia')]],
+ ["Tiere & Pflanzen","Katzenclub",[shape("cat",.5,.23,.42),text("CAT CLUB",.5,.55,.88,'Impact'),text("WITH LOVE",.5,.79,.80,'Georgia','accent')]],
+ ["Tiere & Pflanzen","Hundeliebe",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("dog",.50,.25,.37),text("DOG PERSON",.5,.58,.85,'Impact'),text("HAPPY PAWS",.5,.83,.80,'Georgia','accent')]],
+ ["Tiere & Pflanzen","Meeresliebe",[shape("fish",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("OCEAN",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("LIFE",.5,.92,.79,'Georgia')]],
+ ["Tiere & Pflanzen","Botanik",[shape("leaf",.5,.23,.42),text("PLANT PARENT",.5,.55,.88,'Impact'),text("GROW WITH LOVE",.5,.79,.80,'Georgia','accent')]],
+ ["Tiere & Pflanzen","Pferdeportrait",[text("HORSE LOVE",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("heart",.17,.77,.15),shape('sparkle',.83,.77,.15),text("MY BEST FRIEND",.5,.92,.78,'Georgia')]],
+ ["Länder & Reisen","Weltenbummler",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("globe",.50,.25,.37),text("EXPLORE",.5,.58,.85,'Impact'),text("THE WORLD",.5,.83,.80,'Georgia','accent')]],
+ ["Länder & Reisen","Reiseerinnerung",[text("OUR TRIP",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("globe",.17,.77,.15),shape('sparkle',.83,.77,.15),text("MEMORIES",.5,.92,.78,'Georgia')]],
+ ["Länder & Reisen","Nächster Halt",[shape("pin",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("NEXT STOP",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("DEIN REISEZIEL",.5,.92,.79,'Georgia')]],
+ ["Stadt & Region","Flensburg Küste",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("anchor",.50,.25,.37),text("FLENSBURG",.5,.58,.85,'Impact'),text("KÜSTENLIEBE",.5,.83,.80,'Georgia','accent')]],
+ ["Stadt & Region","Heimatliebe",[shape("pin",.5,.23,.42),text("MEINE HEIMAT",.5,.55,.88,'Impact'),text("DEINE STADT",.5,.79,.80,'Georgia','accent')]],
+ ["Stadt & Region","Nordlicht",[shape("wave",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("NORDLICHT",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("WIND & MEER",.5,.92,.79,'Georgia')]],
+ ["Gesellschaft","Miteinander",[shape("peace",.5,.23,.42),text("MITEINANDER",.5,.55,.88,'Impact'),text("STATT GEGENEINANDER",.5,.79,.80,'Georgia','accent')]],
+ ["Gesellschaft","Vielfalt",[shape("rainbow",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("VIELFALT",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("MACHT UNS STARK",.5,.92,.79,'Georgia')]],
+ ["Lifestyle","Gute Energie",[shape("sun",.5,.23,.42),text("GOOD ENERGY",.5,.55,.88,'Impact'),text("EVERY DAY",.5,.79,.80,'Georgia','accent')]],
+ ["Lifestyle","Minimalistisch",[shape("diamond",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("LESS",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("IS MORE",.5,.92,.79,'Georgia')]],
+ ["Lifestyle","Mut zum Träumen",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("rocket",.50,.25,.37),text("DREAM BIG",.5,.58,.85,'Impact'),text("START SMALL",.5,.83,.80,'Georgia','accent')]],
+ ["Lustige Sprüche","Pause aktiv",[shape("coffee",.5,.23,.42),text("PAUSE AKTIV",.5,.55,.88,'Impact'),text("BITTE NICHT STÖREN",.5,.79,.80,'Georgia','accent')]],
+ ["Lustige Sprüche","Gedanken geladen",[shape("bars",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("GEDANKEN",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("LADEN …",.5,.92,.79,'Georgia')]],
+ ["Lustige Sprüche","Gute Laune",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("smile",.50,.25,.37),text("HEUTE",.5,.58,.85,'Impact'),text("GUTE LAUNE",.5,.83,.80,'Georgia','accent')]],
+ ["Lustige Sprüche","Modus aus",[shape("gamepad",.5,.23,.42),text("OFFLINE",.5,.55,.88,'Impact'),text("ABER GLÜCKLICH",.5,.79,.80,'Georgia','accent')]],
+ ["Symbole","Sternenmoment",[shape("starOutline",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("SHINE",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("YOUR WAY",.5,.92,.79,'Georgia')]],
+ ["Symbole","Unendlich",[shape("infinity",.5,.23,.42),text("INFINITY",.5,.55,.88,'Impact'),text("KEEP GOING",.5,.79,.80,'Georgia','accent')]],
+ ["Symbole","Küstenkompass",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("anchor",.50,.25,.37),text("STAY GROUNDED",.5,.58,.85,'Impact'),text("KEEP EXPLORING",.5,.83,.80,'Georgia','accent')]],
+ ["Typen & Persönlichkeit","Nachtmensch",[shape("moon",.5,.23,.42),text("NIGHT PERSON",.5,.55,.88,'Impact'),text("MOON MODE",.5,.79,.80,'Georgia','accent')]],
+ ["Typen & Persönlichkeit","Sonnenmensch",[shape("sun",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("SUNSHINE",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("SOUL",.5,.92,.79,'Georgia')]],
+ ["Typen & Persönlichkeit","Abenteuertyp",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("tent",.50,.25,.37),text("CAMP LIFE",.5,.58,.85,'Impact'),text("FREEDOM",.5,.83,.80,'Georgia','accent')]],
+ ["Jahreszeiten","Frühlingsblüte",[shape("flower",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("HELLO SPRING",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("BLOOM",.5,.92,.79,'Georgia')]],
+ ["Jahreszeiten","Sommerküste",[shape("wave",.5,.23,.42),text("SUMMER",.5,.55,.88,'Impact'),text("SEA & SUN",.5,.79,.80,'Georgia','accent')]],
+ ["Jahreszeiten","Herbstwanderung",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("leaf",.50,.25,.37),text("AUTUMN",.5,.58,.85,'Impact'),text("OUTDOORS",.5,.83,.80,'Georgia','accent')]],
+ ["Jahreszeiten","Schneeflocken",[shape("snowflake",.50,.27,.39),shape('sparkle',.16,.27,.13),shape('sparkle',.84,.27,.13),text("WINTER",.5,.58,.86,'Georgia'),shape('wave',.5,.73,.60,'accent'),text("FEEL THE MAGIC",.5,.92,.79,'Georgia')]],
+ ["Beruf & Firma","Handwerker Crew",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("bolt",.50,.25,.37),text("HANDWERK",.5,.58,.85,'Impact'),text("MIT HERZ",.5,.83,.80,'Georgia','accent')]],
+ ["Beruf & Firma","Kreativteam",[shape("sparkle",.5,.23,.42),text("CREATIVE",.5,.55,.88,'Impact'),text("TEAM",.5,.79,.80,'Georgia','accent')]],
+ ["Natur & Freizeit","Campfire Club",[shape('laurel',.19,.47,.23,'accent',-20),shape('laurel',.81,.47,.23,'accent',20),shape("tent",.50,.25,.37),text("CAMPFIRE",.5,.58,.85,'Impact'),text("OUTDOOR CLUB",.5,.83,.80,'Georgia','accent')]],
+ ["Natur & Freizeit","Bergmomente",[text("MOUNTAIN",.5,.10,.86,'Georgia'),photo(.5,.46,.59,.56,'rounded'),shape("mountain",.17,.77,.15),shape('sparkle',.83,.77,.15),text("MEMORIES",.5,.92,.78,'Georgia')]],
+ ["Sternzeichen","Widder",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♈",.5,.43,.49,'Arial','accent'),text("ARIES",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Stier",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♉",.5,.43,.49,'Arial','accent'),text("TAURUS",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Zwillinge",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♊",.5,.43,.49,'Arial','accent'),text("GEMINI",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Krebs",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♋",.5,.43,.49,'Arial','accent'),text("CANCER",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Löwe",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♌",.5,.43,.49,'Arial','accent'),text("LEO",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Jungfrau",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♍",.5,.43,.49,'Arial','accent'),text("VIRGO",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Waage",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♎",.5,.43,.49,'Arial','accent'),text("LIBRA",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Skorpion",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♏",.5,.43,.49,'Arial','accent'),text("SCORPIO",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Schütze",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♐",.5,.43,.49,'Arial','accent'),text("SAGITTARIUS",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Steinbock",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♑",.5,.43,.49,'Arial','accent'),text("CAPRICORN",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Wassermann",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♒",.5,.43,.49,'Arial','accent'),text("AQUARIUS",.5,.81,.76,'Georgia')]],
+ ["Sternzeichen","Fische",[shape('starOutline',.16,.21,.14),shape('starOutline',.84,.21,.14),text("♓",.5,.43,.49,'Arial','accent'),text("PISCES",.5,.81,.76,'Georgia')]]
  ];
+ const cats=['Alle',...new Set(templates.map(t=>t[0]))];
  let selection=null,chosen=null,pending=null;
  const inks=()=>({primary:$('templatePrimary').value,accent:$('templateAccent').value});
  const base=o=>({id:uid(),rotation:0,opacity:1,flip:false,color:inks()[o.ink]||inks().primary,font:'Arial',weight:'bold',...o,...(o.type==='text'?{text:tr(o.text)}:{})});
  function thumbnail(t){
-  const c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d'),a={x:22,y:22,w:176,h:176};g.fillStyle=state.color===1?'#ededeb':'#262525';g.fillRect(0,0,220,220);
-  for(const o of t[2]){if(o.type==='photo'){g.save();g.translate(a.x+o.x*a.w,a.y+o.y*a.h);g.fillStyle='#777b80';imagePath(g,o.imageShape,o.scale*a.w,o.heightScale*a.h);g.fill();g.clip();g.fillStyle='#aab1b6';g.beginPath();g.arc(0,-o.heightScale*a.h*.13,o.scale*a.w*.14,0,Math.PI*2);g.fill();g.beginPath();g.ellipse(0,o.heightScale*a.h*.30,o.scale*a.w*.27,o.heightScale*a.h*.23,0,0,Math.PI*2);g.fill();g.restore()}else drawObject(g,base(o),a)}
+  const c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d'),a={x:48,y:58,w:124,h:124};g.fillStyle='#353331';g.fillRect(0,0,220,220);
+  const shirt=tinted(1,0,'front');if(shirt)g.drawImage(shirt,-34,-10,288,288);else{g.fillStyle='#161616';g.beginPath();g.moveTo(60,22);g.lineTo(22,48);g.lineTo(9,94);g.lineTo(46,111);g.lineTo(48,220);g.lineTo(172,220);g.lineTo(174,111);g.lineTo(211,94);g.lineTo(198,48);g.lineTo(160,22);g.quadraticCurveTo(110,62,60,22);g.fill()}
+ 
+  for(const o of t[2]){if(o.type==='photo'){g.save();g.translate(a.x+o.x*a.w,a.y+o.y*a.h);g.fillStyle='#777b80';imagePath(g,o.imageShape,o.scale*a.w,o.heightScale*a.h);g.fill();g.clip();g.fillStyle='#aab1b6';g.beginPath();g.arc(0,-o.heightScale*a.h*.13,o.scale*a.w*.14,0,Math.PI*2);g.fill();g.beginPath();g.ellipse(0,o.heightScale*a.h*.30,o.scale*a.w*.27,o.heightScale*a.h*.23,0,0,Math.PI*2);g.fill();g.restore()}else {const v=base(o);if(v.color.toLowerCase()==='#202020')v.color='#ffffff';drawObject(g,v,a)}}
   return c
  }
  function valid(){return selection&&selection.state===state&&selection.product===state.product&&selection.view===state.view&&current().some(o=>selection.ids.includes(o.id))}
@@ -60,12 +164,12 @@
   transact(()=>{current().push(...layers);state.selected=null;preview=false;resetView()});selection={state,product:state.product,view:state.view,ids:layers.map(l=>l.id),slots};slotDisplay();dialog.close();if(slots.length){chosen={selection,index:0};if(autoUpload)$('templateFile').click();else {$('templatePromptName').textContent=tr(t[1]);$('templateUploadPrompt').showModal()}}notify(slots.length?'Vorlage eingefügt. Füge jetzt deine Fotos hinzu.':'Vorlage eingefügt. Alle Ebenen sind einzeln bearbeitbar.')
  }
  function build(){
-  $('templateCards').replaceChildren();for(const t of templates){if($('templateCategory').value!=='Alle'&&$('templateCategory').value!==t[0])continue;const b=document.createElement('button'),label=document.createElement('strong'),note=document.createElement('span');b.type='button';b.className='template-card';label.textContent=tr(t[1]);const count=t[2].filter(o=>o.type==='photo').length;note.textContent=tr(t[0])+(count?' · '+count+' '+tr(count===1?'Foto':'Fotos'):'');b.append(thumbnail(t),label,note);b.onclick=()=>use(t);$('templateCards').append(b)}
+  $('templateCards').replaceChildren();for(const t of templates){if($('templateCategory').value!=='Alle'&&$('templateCategory').value!==t[0])continue;if($('templateSearch').value.trim()&&!([t[0],t[1],tr(t[0]),tr(t[1])].join(' ').toLowerCase().includes($('templateSearch').value.trim().toLowerCase())))continue;const b=document.createElement('button'),label=document.createElement('strong'),note=document.createElement('span');b.type='button';b.className='template-card';label.textContent=tr(t[1]);const count=t[2].filter(o=>o.type==='photo').length;note.textContent=tr(t[0])+(count?' · '+count+' '+tr(count===1?'Foto':'Fotos'):'');b.append(thumbnail(t),label,note);b.onclick=()=>use(t);$('templateCards').append(b)}
  }
  for(const cat of cats){const opt=document.createElement('option');opt.value=cat;opt.textContent=tr(cat);$('templateCategory').append(opt)}
  $('templateCategory').value='Alle';
- $('addTemplate').onclick=()=>{$('templatePrimary').value=state.color===1?'#202020':'#ffffff';$('templateAccent').value='#e7b655';$('templateCategory').value='Alle';build();dialog.showModal()};$('templateClose').onclick=()=>dialog.close();
- $('templateCategory').onchange=$('templatePrimary').oninput=$('templateAccent').oninput=build;
+ $('addTemplate').onclick=()=>{$('templatePrimary').value=state.color===1?'#202020':'#ffffff';$('templateAccent').value='#e7b655';$('templateCategory').value='Alle';$('templateSearch').value='';build();dialog.showModal()};$('templateClose').onclick=()=>dialog.close();
+ $('templateCategory').onchange=$('templateSearch').oninput=$('templatePrimary').oninput=$('templateAccent').oninput=build;
  $('templateFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!chosen||chosen.selection!==selection||!valid())return;const s=selection.slots[chosen.index];pending={...s,templateSlot:chosen.index+1};if(s.layer&&current().some(o=>o.id===s.layer)){pending.targetId=s.layer;pending.targetView=state.view}await $('imageInput').onchange({target:{files:[f],value:''}});pending=null};
  window.mjTakeTemplateSlot=()=>{const p=pending;pending=null;return p};
  window.mjTemplatePhotoDone=(index,id)=>{if(valid()&&selection.slots[index-1]){selection.slots[index-1].layer=id;slotDisplay()}};

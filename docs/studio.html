@@ -96,7 +96,7 @@
 </dialog>
 <dialog id="artBackgroundDialog" class="commerce-dialog" aria-labelledby="artBackgroundTitle"><div class="cart-head"><h2 id="artBackgroundTitle">Hintergründe &amp; Muster</h2><button id="artBackgroundClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle zwei Farben und ein Muster. Es wird als eigene, frei bearbeitbare Ebene hinter deine Motive gelegt.</p><div class="art-color-row"><label for="artLayerBase">Grundfarbe</label><input id="artLayerBase" type="color" value="#141414"></div><div class="art-color-row"><label for="artLayerAccent">Musterfarbe</label><input id="artLayerAccent" type="color" value="#d9b65d"></div><div id="artLayerPatterns" class="art-pattern-grid art-pattern-large"></div></dialog>
 <dialog id="templateUploadPrompt" class="commerce-dialog" aria-labelledby="templatePromptName"><h2 id="templatePromptName"></h2><p>Deine Vorlage ist bereit. Lade jetzt dein eigenes Foto hoch.</p><div class="art-tool-row"><button id="templatePromptUpload" class="primary" type="button">Foto hochladen</button><button id="templatePromptSkip" type="button">Später</button></div></dialog>
-<dialog id="templateDialog" class="template-dialog" aria-labelledby="templateTitle"><div class="cart-head"><h2 id="templateTitle">Designvorlagen</h2><button id="templateClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle ein Design. Texte, Farben, Formen und eigene Fotos bleiben einzeln bearbeitbar. Vorhandene Motive bleiben erhalten.</p><div class="template-controls"><label for="templateCategory">Thema</label><select id="templateCategory"></select><label for="templatePrimary">Hauptfarbe <input id="templatePrimary" type="color" value="#ffffff"></label><label for="templateAccent">Akzentfarbe <input id="templateAccent" type="color" value="#e7b655"></label></div><div id="templateCards" class="template-grid"></div></dialog>
+<dialog id="templateDialog" class="template-dialog" aria-labelledby="templateTitle"><div class="cart-head"><h2 id="templateTitle">Designvorlagen</h2><button id="templateClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle ein Design. Texte, Farben, Formen und eigene Fotos bleiben einzeln bearbeitbar. Vorhandene Motive bleiben erhalten.</p><div class="template-controls"><label for="templateCategory">Thema</label><select id="templateCategory"></select><label for="templateSearch">Designs suchen <input id="templateSearch" type="search" placeholder="z. B. Weihnachten, Katze, JGA"></label><label for="templatePrimary">Hauptfarbe <input id="templatePrimary" type="color" value="#ffffff"></label><label for="templateAccent">Akzentfarbe <input id="templateAccent" type="color" value="#e7b655"></label></div><div id="templateCards" class="template-grid"></div></dialog>
 <dialog id="motifDialog"><h2 id="motifTitle">Motive</h2><div id="motifFilter"><label class="form-label" for="motifSearch">Motive suchen</label><input id="motifSearch" type="search" placeholder="Herz, Stern, Pfote …"><div class="art-color-row"><label for="motifColor">Motivfarbe</label><input id="motifColor" type="color" value="#ffffff"></div></div><div class="palette motif-library" id="motifButtons"></div><button id="closeMotifs" class="wide">Schließen</button></dialog>
 
 <dialog id="cartDialog" class="commerce-dialog" aria-labelledby="cartTitle"><div class="cart-head"><h2 id="cartTitle">Dein Warenkorb</h2><button id="cartClose" aria-label="Warenkorb schließen">✕</button></div><div id="cartItems" class="cart-items"></div><div class="cart-total"><span id="cartQty">0 Stück</span><strong id="cartSubtotal">–</strong></div><p class="help">Richtpreise inkl. gesetzl. MwSt. und Textildruck. Druckumfang, Versandkosten, Verfügbarkeit und Lieferzeit werden vor einem verbindlichen Kauf bestätigt.</p><div class="cart-controls"><button id="cartExport">Warenkorb speichern (JSON)</button><button id="cartImport">Warenkorb öffnen</button></div><p class="notice-box" id="cartColorNotice" role="status" hidden></p><button id="cartCheckout" class="primary wide">Weiter zur Anfrage</button></dialog>
@@ -104,7 +104,7 @@
 <dialog id="assistDialog" class="commerce-dialog" aria-labelledby="assistTitle"><div class="cart-head"><h2 id="assistTitle">Motiv-Assistent</h2><button id="assistClose" aria-label="Motiv-Assistent schließen">✕</button></div><p class="muted">Erstelle kostenlos drei grafische Motivvorschläge direkt auf deinem Gerät. Der Assistent kombiniert Vorlagen, Formen, Farben und deinen Text; er ist kein generatives KI-Modell.</p><label class="form-label" for="assistText">Text oder Thema</label><input id="assistText" maxlength="60" placeholder="z. B. Team Nord, Berge oder Liebe"><div class="form-grid" style="margin-top:10px"><div><label class="form-label" for="assistStyle">Stil</label><select id="assistStyle"><option value="badge">Emblem</option><option value="minimal">Minimal</option><option value="bold">Statement</option></select></div><div><label class="form-label" for="assistColor">Farbe</label><input id="assistColor" type="color" value="#d9b65d"></div></div><button class="primary wide" id="assistGenerate">Vorschläge erstellen</button><div class="assist-grid" id="assistGallery" style="margin-top:12px"></div><p class="help">Wähle einen Vorschlag, um ihn als Bildmotiv in dein Design einzufügen.</p></dialog>
 <input class="file-input" id="cartFile" type="file" accept=".json,application/json" tabindex="-1" aria-label="Warenkorbdatei">
 <noscript><p>Bitte JavaScript aktivieren, um das Designstudio zu verwenden.</p></noscript>
-<script src="studio-i18n.js?v=art5"></script>
+<script src="studio-i18n.js?v=art6"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -134,7 +134,7 @@ function specialColorIssue(items){
 }
 const sizes=['XS','S','M','L','XL','XXL','3XL'];
 const labels={front:'Vorne',back:'Hinten',left:'Linke Seite',right:'Rechte Seite'};
-const shapeNames={heart:'Herz',star:'Stern',bolt:'Blitz',mountain:'Berge',circle:'Kreis',diamond:'Raute',crown:'Krone',wave:'Welle',shield:'Schild',arrow:'Pfeil',sparkle:'Glanzstern',sun:'Sonne',moon:'Mond',leaf:'Blatt',flower:'Blume',ring:'Ring',frame:'Rahmen',check:'Haken',ribbon:'Band',burst:'Sprechblase / Comic',hex:'Sechseck',plus:'Plus',cross:'Kreuz',play:'Dreieck',bars:'Streifen',music:'Musiknote',pin:'Standort',cloud:'Wolke',flame:'Flamme',infinity:'Unendlich',heartOutline:'Herz-Umriss',doubleHeart:'Doppelherz',paw:'Pfote',bone:'Knochen',starOutline:'Stern-Umriss',butterfly:'Schmetterling',bow:'Schleife',smile:'Smiley',ball:'Ball',anchor:'Anker',feather:'Feder',raindrop:'Tropfen',daisy:'Gänseblümchen',speech:'Sprechblase',gift:'Geschenk',butterflySmall:'Flügel',triangle:'Dreieck (gefüllt)',badge:'Abzeichen',laurel:'Lorbeer',eye:'Auge'};
+const shapeNames={heart:'Herz',star:'Stern',bolt:'Blitz',mountain:'Berge',circle:'Kreis',diamond:'Raute',crown:'Krone',wave:'Welle',shield:'Schild',arrow:'Pfeil',sparkle:'Glanzstern',sun:'Sonne',moon:'Mond',leaf:'Blatt',flower:'Blume',ring:'Ring',frame:'Rahmen',check:'Haken',ribbon:'Band',burst:'Sprechblase / Comic',hex:'Sechseck',plus:'Plus',cross:'Kreuz',play:'Dreieck',bars:'Streifen',music:'Musiknote',pin:'Standort',cloud:'Wolke',flame:'Flamme',infinity:'Unendlich',heartOutline:'Herz-Umriss',doubleHeart:'Doppelherz',paw:'Pfote',bone:'Knochen',starOutline:'Stern-Umriss',butterfly:'Schmetterling',bow:'Schleife',smile:'Smiley',ball:'Ball',anchor:'Anker',feather:'Feder',raindrop:'Tropfen',daisy:'Gänseblümchen',speech:'Sprechblase',gift:'Geschenk',butterflySmall:'Flügel',triangle:'Dreieck (gefüllt)',badge:'Abzeichen',laurel:'Lorbeer',eye:'Auge',tree:"Tannenbaum",snowflake:"Schneeflocke",coffee:"Kaffee",beer:"Bierkrug",car:"Auto",bike:"Fahrrad",gamepad:"Gamepad",dumbbell:"Hantel",globe:"Globus",book:"Buch",camera:"Kamera",gradCap:"Abschlusshut",cat:"Katze",dog:"Hund",pumpkin:"Kürbis",fish:"Fisch",rocket:"Rakete",tent:"Zelt",pizza:"Pizza",skull:"Totenkopf",headphones:"Kopfhörer",peace:"Frieden",rainbow:"Regenbogen",egg:"Osterei"};
 const shapeGlyph={heart:'♥',star:'★',bolt:'ϟ',mountain:'▲',circle:'●',diamond:'◆',crown:'♛',wave:'≈',shield:'⬟',arrow:'➜',sparkle:'✦',sun:'☀',moon:'☾',leaf:'❧',flower:'✿',ring:'○',frame:'□',check:'✓',ribbon:'▰',burst:'✹',hex:'⬢',plus:'✚',cross:'✕',play:'▶',bars:'▥',music:'♪',pin:'●',cloud:'☁',flame:'♨',infinity:'∞',heartOutline:'♡',doubleHeart:'♥',paw:'🐾',bone:'◇',starOutline:'☆',butterfly:'✿',bow:'⋈',smile:'☺',ball:'◉',anchor:'⚓',feather:'❧',raindrop:'♦',daisy:'✾',speech:'◌',gift:'▣',butterflySmall:'❦',triangle:'▲',badge:'✹',laurel:'❧',eye:'◉'};
 const fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
 const styleOptions=['normal','bold','italic','bold italic'];
@@ -312,9 +312,41 @@ function drawGroundShadow(out,a,surface){
  const shadow=out.createRadialGradient(0,0,0,0,0,1);shadow.addColorStop(0,'rgba(49,43,33,.22)');shadow.addColorStop(.45,'rgba(49,43,33,.10)');shadow.addColorStop(1,'rgba(49,43,33,0)');
  out.fillStyle=shadow;out.fillRect(-1,-1,2,2);out.restore();
 }
+function drawExtraShape(g,kind,x,y){
+ g.save();g.scale(x,y);const ink=g.fillStyle;g.strokeStyle=ink;g.lineWidth=.14;g.lineCap='round';g.lineJoin='round';
+ const rect=(a,b,c,d)=>g.fillRect(a,b,c,d),disk=(a,b,r)=>{g.beginPath();g.arc(a,b,r,0,Math.PI*2);g.fill()},ring=(a,b,r)=>{g.beginPath();g.arc(a,b,r,0,Math.PI*2);g.stroke()},line=(...p)=>{g.beginPath();g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.stroke()},poly=(...p)=>{g.beginPath();g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath();g.fill()};
+ switch(kind){
+ case 'tree':poly([0,-.96],[-.65,-.1],[.65,-.1]);poly([0,-.65],[-.85,.45],[.85,.45]);poly([0,-.25],[-1,.72],[1,.72]);rect(-.12,.7,.24,.25);break;
+ case 'snowflake':for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);line([0,0],[0,-.9]);line([-.25,-.60],[0,-.4],[.25,-.60]);g.restore()}break;
+ case 'coffee':g.beginPath();g.moveTo(-.78,-.34);g.lineTo(.48,-.34);g.quadraticCurveTo(.47,.55,-.13,.63);g.quadraticCurveTo(-.76,.55,-.78,-.34);g.fill();g.beginPath();g.ellipse(.5,.04,.32,.28,0,0,2*Math.PI);g.stroke();line([-.88,.78],[.82,.78]);for(let i=0;i<2;i++)line([-.43+i*.42,-.50],[-.50+i*.42,-.66],[-.38+i*.42,-.88]);break;
+ case 'beer':rect(-.75,-.53,1.25,1.41);g.beginPath();g.ellipse(.58,.12,.32,.42,0,0,Math.PI*2);g.stroke();for(const a of [-.60,-.20,.2])disk(a,-.52,.25);break;
+ case 'car':poly([-.94,.18],[-.7,-.11],[-.42,-.62],[.40,-.62],[.75,-.09],[.96,.14],[.96,.55],[-.94,.55]);disk(-.58,.63,.24);disk(.58,.63,.24);break;
+ case 'bike':ring(-.62,.45,.32);ring(.62,.45,.32);line([-.62,.45],[-.25,-.44],[.08,.45],[.62,.45],[.27,-.32],[-.25,-.44]);line([.27,-.32],[.55,-.38],[.65,-.18]);line([-.45,-.44],[-.12,-.44]);break;
+ case 'gamepad':g.beginPath();g.moveTo(-.55,-.55);g.quadraticCurveTo(-.89,-.55,-.96,.2);g.quadraticCurveTo(-1,.8,-.52,.65);g.lineTo(-.25,.25);g.lineTo(.25,.25);g.lineTo(.52,.65);g.quadraticCurveTo(1,.8,.96,.2);g.quadraticCurveTo(.89,-.55,.55,-.55);g.closePath();g.stroke();line([-.6,-.13],[-.22,-.13]);line([-.41,-.32],[-.41,.06]);disk(.48,-.21,.1);disk(.65,-.02,.1);break;
+ case 'dumbbell':rect(-.68,-.10,1.36,.2);for(const d of [-1,1]){g.save();g.scale(d,1);rect(.43,-.65,.23,1.30);rect(.70,-.47,.22,.94);g.restore()}break;
+ case 'globe':ring(0,0,.82);g.beginPath();g.ellipse(0,0,.39,.82,0,0,Math.PI*2);g.stroke();line([-.82,0],[.82,0]);g.beginPath();g.ellipse(0,-.30,.69,.15,0,0,Math.PI);g.stroke();g.beginPath();g.ellipse(0,.30,.69,.15,0,0,Math.PI);g.stroke();break;
+ case 'book':g.beginPath();g.moveTo(0,-.52);g.quadraticCurveTo(-.51,-.85,-.91,-.6);g.lineTo(-.91,.54);g.quadraticCurveTo(-.45,.32,0,.68);g.quadraticCurveTo(.45,.32,.91,.54);g.lineTo(.91,-.6);g.quadraticCurveTo(.5,-.85,0,-.52);g.stroke();line([0,-.50],[0,.68]);break;
+ case 'camera':g.strokeRect(-.9,-.49,1.8,1.18);rect(-.49,-.73,.54,.24);ring(0,.10,.41);disk(.63,-.25,.10);break;
+ case 'gradCap':poly([0,-.8],[-1,-.28],[0,.23],[1,-.28]);poly([-.65,.01],[0,.36],[.65,.01],[.60,.55],[0,.76],[-.60,.55]);line([.83,-.20],[.83,.56]);disk(.83,.62,.11);break;
+ case 'cat':poly([-.85,-.80],[-.18,-.34],[-.72,.1]);poly([.85,-.8],[.18,-.34],[.72,.1]);g.beginPath();g.ellipse(0,.14,.77,.67,0,0,Math.PI*2);g.fill();break;
+ case 'dog':disk(0,.08,.68);g.beginPath();g.ellipse(-.75,-.03,.22,.65,-.22,0,Math.PI*2);g.ellipse(.75,-.03,.22,.65,.22,0,Math.PI*2);g.fill();break;
+ case 'pumpkin':for(const a of [-.48,0,.48]){g.beginPath();g.ellipse(a,.12,.49,.73,0,0,Math.PI*2);g.fill()}rect(-.12,-.88,.24,.35);break;
+ case 'fish':g.beginPath();g.ellipse(-.16,0,.69,.49,0,0,2*Math.PI);g.fill();poly([.32,0],[.95,-.57],[.95,.57]);break;
+ case 'rocket':g.beginPath();g.moveTo(0,-.95);g.quadraticCurveTo(.63,-.32,.40,.48);g.lineTo(-.40,.48);g.quadraticCurveTo(-.63,-.32,0,-.95);g.fill();poly([-.4,.02],[-.8,.74],[-.32,.49]);poly([.4,.02],[.8,.74],[.32,.49]);poly([0,.98],[-.18,.56],[.18,.56]);break;
+ case 'tent':poly([0,-.89],[-1,.75],[1,.75]);line([-.29,.85],[0,-.89],[.29,.85]);break;
+ case 'pizza':poly([-.85,-.66],[.85,-.66],[0,.96]);line([-.90,-.7],[.90,-.7]);break;
+ case 'skull':g.beginPath();g.ellipse(0,-.13,.79,.69,0,0,Math.PI*2);g.rect(-.45,.25,.9,.52);g.moveTo(-.2,-.12);g.ellipse(-.32,-.12,.17,.19,0,0,Math.PI*2);g.moveTo(.49,-.12);g.ellipse(.32,-.12,.17,.19,0,0,Math.PI*2);g.fill('evenodd');break;
+ case 'headphones':g.beginPath();g.arc(0,.02,.78,Math.PI,0);g.stroke();rect(-.88,-.02,.29,.69);rect(.59,-.02,.29,.69);break;
+ case 'peace':ring(0,0,.85);line([0,-.80],[0,.8]);line([0,0],[-.57,.58]);line([0,0],[.57,.58]);break;
+ case 'rainbow':for(const r of [.88,.61,.34]){g.beginPath();g.arc(0,.42,r,Math.PI,0);g.stroke()}break;
+ case 'egg':g.beginPath();g.moveTo(0,-.95);g.bezierCurveTo(.85,-.65,.97,.94,0,.9);g.bezierCurveTo(-.97,.94,-.85,-.65,0,-.95);g.fill();break;
+ }g.restore()
+}
+
 function drawShape(g,kind,w,h){
  g.beginPath();const x=w/2,y=h/2;
  switch(kind){
+ case 'tree': case 'snowflake': case 'coffee': case 'beer': case 'car': case 'bike': case 'gamepad': case 'dumbbell': case 'globe': case 'book': case 'camera': case 'gradCap': case 'cat': case 'dog': case 'pumpkin': case 'fish': case 'rocket': case 'tent': case 'pizza': case 'skull': case 'headphones': case 'peace': case 'rainbow': case 'egg':drawExtraShape(g,kind,x,y);return;
  case 'heart':g.moveTo(0,y);g.bezierCurveTo(-x*.9,y*.1,-x*1.35,-y*.35,-x*.5,-y*.72);g.bezierCurveTo(-x*.25,-y*.9,0,-y*.55,0,-y*.35);g.bezierCurveTo(0,-y*.55,x*.25,-y*.9,x*.5,-y*.72);g.bezierCurveTo(x*1.35,-y*.35,x*.9,y*.1,0,y);break;
  case 'star':for(let i=0;i<10;i++){let t=-Math.PI/2+i*Math.PI/5,r=i%2?.42:1;let xx=Math.cos(t)*x*r,yy=Math.sin(t)*y*r;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}break;
  case 'bolt':g.moveTo(x*.12,-y);g.lineTo(-x*.8,y*.12);g.lineTo(-x*.04,y*.12);g.lineTo(-x*.12,y);g.lineTo(x*.8,-y*.25);g.lineTo(x*.04,-y*.25);break;
@@ -740,7 +772,7 @@ if(typeof window!=='undefined'){
 </script>
 <script src="studio-image-tools.js?v=1"></script>
 <script src="studio-image-editor.js?v=1"></script>
-<script src="studio-templates.js?v=2"></script>
+<script src="studio-templates.js?v=3"></script>
 <script src="studio-commerce.js?v=art4"></script>
 </body></html>
 

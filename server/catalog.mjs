@@ -79,7 +79,7 @@ export function createCatalog({data,baseReady}){
    const name=escape(p.names[lang]),desc=escape(p.descriptions[lang]),price=(p.priceCents/100).toLocaleString(lang==='de'?'de-DE':lang==='en'?'en-GB':'da-DK',{style:'currency',currency:'EUR'}),prefix={de:'ab',en:'from',da:'fra'}[lang],cta={de:'Jetzt gestalten',en:'Design now',da:'Design nu'}[lang];
    let photo=original.match(/<div class="photo">([\s\S]*?)<\/div>/)?.[1]||'';
    if(p.image)photo='<img src="'+imageUrl(p)+'" alt="'+name+'" width="720" height="720" loading="lazy" decoding="async" style="width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block">';
-   return '<article><div class="photo">'+photo+'</div><div class="copy"><h3>'+name+'</h3><p>'+desc+'</p><div class="productprice">'+prefix+' '+escape(price)+'</div><a class="product-design" href="studio-start.html?lang='+lang+'&amp;produkt='+p.key+'" aria-label="'+name+' – '+cta+'">'+cta+'</a></div></article>'
+   return '<article><div class="photo">'+photo+'</div><div class="copy"><h3>'+name+'</h3><p>'+desc+'</p><div class="productprice">'+prefix+' '+escape(price)+'</div><a class="product-design" href="studio.html?lang='+lang+'&amp;produkt='+p.key+'" aria-label="'+name+' – '+cta+'">'+cta+'</a></div></article>'
   })
  }
  function renderStudio(html){

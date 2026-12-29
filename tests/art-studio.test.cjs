@@ -25,7 +25,7 @@ const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studi
  const $=id=>elements.get(id);
  if(process.env.MJ_QUERY?.includes('vorlage=')){assert.equal($('templateUploadPrompt').open,true);assert.equal($('templatePromptName').textContent,'Herzportrait');assert.ok(run('current().length>=3'));$('templatePromptSkip').onclick();assert.equal($('templateUploadPrompt').open,false);console.log('PASS landing route applies chosen template and shows photo upload prompt');return}
  for(let t=0;t<100 && run('garments.filter(Boolean).length')<6;t++)await new Promise(r=>setTimeout(r,25));
- $('addTemplate').onclick();assert.equal($('templateCards').children.length,32);$('templateCategory').value='Haustiere';$('templateCategory').onchange();assert.equal($('templateCards').children.length,10);
+ $('addTemplate').onclick();assert.equal($('templateCards').children.length,133);$('templateCategory').value='Haustiere';$('templateCategory').onchange();assert.equal($('templateCards').children.length,10);
  $('templateAccent').value='#ff0088';$('templateAccent').oninput();const card=$('templateCards').children.find(b=>b.children[1]?.textContent==='Tierportrait mit Herzen');card.onclick();assert.equal(run('current().filter(o=>o.type==="shape"&&o.color==="#ff0088").length'),4);
  assert.equal($('templateSlots').hidden,false);
  const c=createCanvas(1200,900),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1200,900);g.fillStyle='#f00';g.fillRect(300,200,600,500);const src=c.toDataURL('image/png');
@@ -33,7 +33,7 @@ const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studi
  await $('templateFile').onchange({target:{files:[{type:'image/png',size:c.toBuffer('image/png').length,name:'dog.png',data:src}],value:''}});
  assert.equal($('artEditor').open,true);$('artAuto').onclick();assert.equal(artCanvas.getContext('2d').getImageData(0,0,1,1).data[3],0);
  await $('artAccept').onclick();assert.equal($('artEditor').open,false);assert.equal(run('active().imageShape'),'heart');assert.equal(run('active().originalSrc'),src);assert.equal(run('active().pixelWidth'),1200);assert.notEqual(run('active().src'),src);
- $('addShape').onclick();assert.equal($('motifButtons').children.length,50);$('motifSearch').value='Pfote';$('motifColor').value='#00dd88';$('motifSearch').oninput();assert.equal($('motifButtons').children.length,1);$('motifButtons').children[0].onclick();assert.equal(run('active().color'),'#00dd88');
+ $('addShape').onclick();assert.equal($('motifButtons').children.length,74);$('motifSearch').value='Pfote';$('motifColor').value='#00dd88';$('motifSearch').oninput();assert.equal($('motifButtons').children.length,1);$('motifButtons').children[0].onclick();assert.equal(run('active().color'),'#00dd88');
  $('addBackground').onclick();assert.equal($('artLayerPatterns').children.length,14);await $('artLayerPatterns').children[0].onclick();assert.equal(run('current()[0].type'),'image');
- console.log('PASS 32 templates, 50 shapes, upload editor and photo slot, separate original, 14 background patterns');
+ console.log('PASS 133 templates, 74 shapes, upload editor and photo slot, separate original, 14 background patterns');
 })().catch(e=>{console.error(e);process.exit(1)});
