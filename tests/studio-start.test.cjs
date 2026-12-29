@@ -12,3 +12,14 @@ test('style selector renders 133 links, retains language and product, filters by
  ids.styleFilters.children.find(x=>x.dataset.cat==='Haustiere').onclick();assert.equal(ids.styleCards.children.length,10);ids.styleProduct.value='tanktop';ids.styleProduct.onchange();assert.equal(ids.selfStart.href,'studio.html?lang=da&produkt=tanktop');assert.match(ids.stylePrice.textContent,/17,95/);
  assert.ok(fs.statSync(path.join(dir,'studio-template-previews.webp')).size>1000);
 });
+test('public footer dropdowns link all categories and all designs with matching language',()=>{
+ const rows=JSON.parse(fs.readFileSync(path.join(dir,'studio-start.js'),'utf8').split('\n')[1].slice(18,-1));
+ for(const page of fs.readdirSync(dir).filter(p=>/\.html$/.test(p)&&!['angebot.html','studio-admin.html'].includes(p))){
+ const html=fs.readFileSync(path.join(dir,page),'utf8'),footer=html.split('<footer')[1].split('</footer>')[0],lang=html.match(/<html lang="(\w+)"/)[1];
+ assert.match(footer,/id="anlaesse"><summary>(Anlässe|Occasions|Anledninger)<\/summary>/);
+ assert.match(footer,/id="designs"><summary>Designs<\/summary>/);
+ const topics=[...footer.matchAll(/&amp;thema=([^"]+)/g)].map(m=>decodeURIComponent(m[1]));
+ assert.deepEqual(new Set(topics),new Set(rows.map(r=>r[0])));
+ for(const [,name] of rows){const slug=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-');assert.ok(footer.includes('studio.html?lang='+lang+'&amp;produkt=t-shirt&amp;vorlage='+slug+'"'),page+' '+name)}
+ }
+});
