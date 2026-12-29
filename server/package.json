@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "engines": {"node": ">=24"},
-  "scripts": {"start": "node shop.mjs", "test": "node --test shop.test.mjs accounts.test.mjs"},
+  "scripts": {"start": "node shop.mjs", "test": "node --test shop.test.mjs accounts.test.mjs admin.test.mjs"},
   "dependencies": {"nodemailer": "^10.6.7"}
 }

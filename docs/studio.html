@@ -18,7 +18,7 @@
 .view-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.view-actions button{font-size:12px;padding:7px 10px}.view-actions #zoomReset{white-space:nowrap}.pan-hint{flex-basis:100%;margin:0}@media(max-width:540px){#studio.editing-motif>.workspace{order:-2}#studio.editing-motif>#motifPanel{order:-1}.view-actions{width:100%;justify-content:flex-start}.view-actions button{padding:9px 10px}}
 .image-tools{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:2px}.image-check{display:flex;align-items:center;gap:7px;color:#d6d3c9;font-size:12px}.image-check input{width:auto;margin:0;accent-color:var(--gold)}.image-tools .help{margin:0}.image-tools button{margin:0;font-size:12px}.image-size-fields input{margin:0}.image-size-fields output{white-space:nowrap}
 .preview-banner{background:#282418;color:#f5dc9a;text-align:center;padding:9px 16px;font-size:13px;border-bottom:1px solid #625533}.header-actions button{white-space:nowrap}@media(max-width:540px){.site-header{flex-wrap:wrap}.header-actions{width:100%;justify-content:flex-end}}
-</style>
+.product[hidden]{display:none!important}</style>
 </head>
 <body>
 <a class="skip" href="#studio">Zum Gestalter springen</a>
@@ -82,7 +82,15 @@ const shapeNames={heart:'Herz',star:'Stern',bolt:'Blitz',mountain:'Berge',circle
 const shapeGlyph={heart:'♥',star:'★',bolt:'ϟ',mountain:'▲',circle:'●',diamond:'◆',crown:'♛',wave:'≈',shield:'⬟'};
 const fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
 const styleOptions=['normal','bold','italic','bold italic'];
-products.forEach(p=>p[0]=tr(p[0]));colors.forEach(c=>c[0]=tr(c[0]));for(const key of Object.keys(labels))labels[key]=tr(labels[key]);for(const key of Object.keys(shapeNames))shapeNames[key]=tr(shapeNames[key]);
+products.forEach(p=>p[0]=tr(p[0]));
+// The private server embeds the current assortment; the static preview keeps its built-in catalog.
+let studioCatalog=products.map((p,id)=>({id,active:true,revision:0,priceCents:Math.round(p[1]*100),names:{[studioLang]:p[0]},imageUrl:null}));
+try{const embedded=$('mj-catalog');if(embedded){const data=JSON.parse(embedded.textContent);if(Array.isArray(data)&&data.length===products.length)studioCatalog=data}}catch{}
+studioCatalog.forEach((v,i)=>{if(v.revision){products[i][0]=v.names[studioLang]||v.names.de;products[i][1]=v.priceCents/100;}});
+const catalogAvailable=p=>!!studioCatalog[p.product]?.active&&(p.catalogRevision??0)===studioCatalog[p.product].revision;
+const catalogNotice=()=>studioLang==='en'?'This product has changed or is no longer available. Reload and select a current product.':studioLang==='da'?'Artiklen er ændret eller ikke tilgængelig. Genindlæs og vælg en aktuel artikel.':'Dieser Artikel wurde geändert oder ist nicht mehr verfügbar. Bitte Seite neu laden und einen aktuellen Artikel wählen.';
+const startingProduct=studioCatalog[initialProduct].active?initialProduct:studioCatalog.findIndex(p=>p.active);
+colors.forEach(c=>c[0]=tr(c[0]));for(const key of Object.keys(labels))labels[key]=tr(labels[key]);for(const key of Object.keys(shapeNames))shapeNames[key]=tr(shapeNames[key]);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const FREE_LAYOUT='free-v1',MIN_SCALE=.005;
@@ -92,7 +100,7 @@ const IMAGE_HANDLES=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
 const imageHeight=o=>o.heightScale??o.scale/(o.aspect||1);
 const ratioLocked=o=>o.imageShape==='circle'||o.lockRatio===true;
 const pct=v=>(Math.round(v*1000)/10).toLocaleString(studioLocale)+' %';
-let state={layout:FREE_LAYOUT,product:initialProduct,color:0,view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{M:1}};
+let state={layout:FREE_LAYOUT,product:startingProduct,catalogRevision:studioCatalog[startingProduct].revision,color:0,view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{M:1}};
 const MAX_ZOOM=5,MIN_ZOOM=.8;
 let zoom=1,viewCenter={x:300,y:300},autoZoom=true,preview=false,history=[],future=[],drag=null,mode='shape',serial=0;
 const imgCache=new Map(),garments=[],tintCache=new Map(),surfaceCache=new Map();
@@ -450,9 +458,9 @@ function render(){
  }
  $('layers').replaceChildren();[...current()].reverse().forEach((item,i)=>{const b=document.createElement('button');b.className='layer';b.setAttribute('aria-pressed',String(item.id===state.selected));const name=document.createElement('span');name.textContent=item.type==='text'?item.text||tr('Text'):item.type==='image'?item.name||tr('Bild'):shapeNames[item.shape];const pos=document.createElement('span');pos.textContent=(current().length-i).toString();b.append(name,pos);b.onclick=()=>{state.selected=item.id;preview=false;focusSelection(item);render()};$('layers').append(b)});
  for(const s of sizes){const input=$('qty-'+s);if(input&&document.activeElement!==input)input.value=state.qty[s]||0}
- const total=sizes.reduce((n,s)=>n+(state.qty[s]||0),0);$('count').textContent=total+' '+(studioLang==='en'&&total===1?'item':tr('Stück'));$('price').textContent=special?tr('Preis auf Anfrage'):total?tr('ab')+' '+currency(total*p[1]):'–';$('priceGuideHelp').textContent=special?tr('Sonderfarben werden hinsichtlich Preis und Verfügbarkeit individuell bestätigt.'):tr('Orientierung anhand der Ab-Preise der Website, inkl. MwSt. und Textildruck. Druckpositionen, Aufdruck und Versand können den Endpreis verändern.');$('specialQtyNote').hidden=!special;$('specialQtyNote').textContent=special?tr('Mindestabnahme 10 Stück je Textilart und Sonderfarbe.')+' ('+Math.min(total,10)+'/10)':'';$('request').disabled=!total;$('cartAdd').disabled=!total;draw();
+ const total=sizes.reduce((n,s)=>n+(state.qty[s]||0),0);$('count').textContent=total+' '+(studioLang==='en'&&total===1?'item':tr('Stück'));$('price').textContent=special?tr('Preis auf Anfrage'):total?tr('ab')+' '+currency(total*p[1]):'–';$('priceGuideHelp').textContent=special?tr('Sonderfarben werden hinsichtlich Preis und Verfügbarkeit individuell bestätigt.'):tr('Orientierung anhand der Ab-Preise der Website, inkl. MwSt. und Textildruck. Druckpositionen, Aufdruck und Versand können den Endpreis verändern.');$('specialQtyNote').hidden=!special;$('specialQtyNote').textContent=special?tr('Mindestabnahme 10 Stück je Textilart und Sonderfarbe.')+' ('+Math.min(total,10)+'/10)':'';$('request').disabled=!total||!catalogAvailable(state);$('cartAdd').disabled=!total||!catalogAvailable(state);if(!catalogAvailable(state))$('status').textContent=catalogNotice();draw();
 }
-products.forEach((p,i)=>{const b=document.createElement('button');b.className='product';const pic=document.createElement('span');pic.className='product-pic';pic.style.backgroundPosition=(p[2]*50)+'% '+(p[3]*100)+'%';const name=document.createElement('strong');name.textContent=p[0];const price=document.createElement('small');price.textContent=tr('ab')+' '+currency(p[1]);b.append(pic,name,price);b.onclick=()=>{if(i===state.product)return;transact(()=>{state.product=i;if(!allowedViews().includes(state.view))state.view='front';state.selected=null;resetView()});notify('Textil gewechselt; deine Motive bleiben erhalten.');};$('products').append(b)});
+products.forEach((p,i)=>{const b=document.createElement('button');b.className='product';b.hidden=!studioCatalog[i].active;b.disabled=!studioCatalog[i].active;const pic=document.createElement('span');pic.className='product-pic';pic.style.backgroundPosition=(p[2]*50)+'% '+(p[3]*100)+'%';if(studioCatalog[i].imageUrl&&/^catalog-images\/[a-f0-9]{64}\.webp$/.test(studioCatalog[i].imageUrl)){pic.style.backgroundImage='url('+studioCatalog[i].imageUrl+')';pic.style.backgroundSize='contain';pic.style.backgroundPosition='center';pic.style.backgroundRepeat='no-repeat'}const name=document.createElement('strong');name.textContent=p[0];const price=document.createElement('small');price.textContent=tr('ab')+' '+currency(p[1]);b.append(pic,name,price);b.onclick=()=>{if(i===state.product&&catalogAvailable(state))return;transact(()=>{state.product=i;state.catalogRevision=studioCatalog[i].revision;if(!allowedViews().includes(state.view))state.view='front';state.selected=null;resetView()});notify('Textil gewechselt; deine Motive bleiben erhalten.');};$('products').append(b)});
 STANDARD_COLORS.forEach(i=>{const c=colors[i],b=document.createElement('button');b.className='swatch';b.style.setProperty('--c',c[1]);b.setAttribute('aria-label',c[0]);b.title=c[0];b.onclick=()=>{if(i!==state.color)transact(()=>{state.color=i;delete state.specialColor;clearColorNotice()})};$('swatches').append(b)});
 $('specialColorButton').onclick=()=>{if(!isSpecialColor(state))transact(()=>{state.color=SPECIAL_PREVIEW;state.specialColor='';clearColorNotice()});$('specialColor').focus()};
 let specialColorEditing=false;
@@ -587,7 +595,7 @@ function sanitizeProject(raw){
  if(raw.format!=='mj-print-studio-v1'||!raw.state||typeof raw.state!=='object')throw Error('Unbekanntes Projektformat.');
  const s=raw.state;if(!Number.isInteger(s.product)||!products[s.product]||!Number.isInteger(s.color)||!colors[s.color])throw Error('Ungültiges Produkt.');
  if(s.layout!=null&&s.layout!==FREE_LAYOUT)throw Error('Unbekanntes Projektformat.');
- const valid={layout:FREE_LAYOUT,product:s.product,color:s.color,view:allowedViews().includes(s.view)?s.view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{}};
+ const valid={layout:FREE_LAYOUT,product:s.product,catalogRevision:Number.isSafeInteger(s.catalogRevision)&&s.catalogRevision>=0?s.catalogRevision:0,color:s.color,view:allowedViews().includes(s.view)?s.view:'front',selected:null,objects:{front:[],back:[],left:[],right:[]},qty:{}};
  if(isSpecialColor(valid))valid.specialColor=typeof s.specialColor==='string'?s.specialColor.trim().replace(/\s+/g,' ').slice(0,80):colors[s.color][0];
  for(const size of sizes)valid.qty[size]=clamp(Math.floor(Number(s.qty?.[size])||0),0,999);
  for(const side of Object.keys(valid.objects)){if(!Array.isArray(s.objects?.[side])||s.objects[side].length>100)throw Error('Ungültige Ebenen.');for(const o of s.objects[side]){if(!o||!['text','image','shape'].includes(o.type))throw Error('Ungültiges Motiv.');

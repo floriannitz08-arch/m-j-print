@@ -21,7 +21,7 @@ function setEdit(id){editId=id;$('cartEditNote').hidden=!id;$('cartAdd').textCon
 function renderCart(){
  $('cartCount').textContent=String(cart.length);
  $('cartQty').textContent=totalCart()+' '+(studioLang==='en'&&totalCart()===1?'item':tr('Stück'));$('cartSubtotal').textContent=cart.some(i=>isSpecialColor(i.project))?tr('Preis auf Anfrage'):cart.length?tr('ab')+' '+currency(totalAmount()/100):'–';
- const issue=specialColorIssue(cart.map(i=>i.project));$('cartColorNotice').hidden=!issue;$('cartColorNotice').textContent=issue;$('cartCheckout').disabled=!cart.length||!!issue;$('cartExport').disabled=!cart.length;
+ const issue=cart.some(i=>!catalogAvailable(i.project))?catalogNotice():specialColorIssue(cart.map(i=>i.project));$('cartColorNotice').hidden=!issue;$('cartColorNotice').textContent=issue;$('cartCheckout').disabled=!cart.length||!!issue;$('cartExport').disabled=!cart.length;
  $('cartItems').replaceChildren();
  if(!cart.length){const p=document.createElement('p');p.className='empty';p.textContent=tr('Noch keine Textilien im Warenkorb.');$('cartItems').append(p);return}
  for(const item of cart){
@@ -36,6 +36,7 @@ function renderCart(){
  }
 }
 function addToCart(){
+ if(!catalogAvailable(state)){notify(catalogNotice());return false}
  if(totalQty(state)<=0){notify('Bitte wähle mindestens eine Größe und Menge.');return false}
  if(isSpecialColor(state)&&!specialColorName(state)){notify('Bitte gib die gewünschte Sonderfarbe an.');$('specialColor').focus();return false}
  if(cart.length>=MAX_CART&&!editId){notify(studioLang==='en'?'Maximum '+MAX_CART+' different garments per request.':studioLang==='da'?'Maks. '+MAX_CART+' forskellige tekstiler pr. forespørgsel.':'Maximal '+MAX_CART+' unterschiedliche Textilien pro Anfrage.');return false}
@@ -71,7 +72,7 @@ $('cartFile').onchange=async e=>{
  } catch(err){notify(tr('Warenkorb nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}
 };
 function showCheckout(items,fromCart){
- if(!items.length||submitting)return;const issue=specialColorIssue(items.map(i=>i.project));if(issue){notify(issue);return}clearColorNotice();
+ if(!items.length||submitting)return;if(items.some(i=>!catalogAvailable(i.project))){notify(catalogNotice());return}const issue=specialColorIssue(items.map(i=>i.project));if(issue){notify(issue);return}clearColorNotice();
  checkoutItems=items.map(i=>({project:cleanedProject(i.project)}));checkoutFromCart=fromCart;
  const n=checkoutItems.length,q=checkoutItems.reduce((sum,i)=>sum+totalQty(i.project),0),cost=currency(checkoutItems.reduce((sum,i)=>sum+amount(i.project),0)/100);
  $('checkoutSummary').textContent=studioLang==='en'?n+' design(s) · '+q+' items · Indicative price from '+cost+' (plus any shipping). No binding purchase.':studioLang==='da'?n+' design · '+q+' stk. · Vejledende pris fra '+cost+' (evt. fragt). Intet bindende køb.':n+' Gestaltung(en) · '+q+' Stück · Richtpreis ab '+cost+' (zzgl. ggf. Versand). Kein verbindlicher Kauf.';
