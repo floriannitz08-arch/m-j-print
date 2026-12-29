@@ -19,7 +19,7 @@ function startRender(){
  startStyles.forEach(([cat,name,count],i)=>{
   if(category!=='Alle'&&cat!==category)return;const q=search.value.trim().toLowerCase();if(q&&!([cat,name,tr(cat),tr(name)].join(' ').toLowerCase().includes(q)))return;
   const a=document.createElement('a'),picture=document.createElement('div'),label=document.createElement('strong'),meta=document.createElement('span');
-  a.className='style-card';a.href=startUrl()+'&vorlage='+encodeURIComponent(startSlug(name));picture.className='style-preview';picture.setAttribute('aria-hidden','true');const page=Math.floor(i/32),local=i%32;picture.style.backgroundImage='url(studio-template-previews'+(page?'-'+(page+1):'')+'.webp)';picture.style.backgroundPosition=((local%4)/3*100)+'% '+(Math.floor(local/4)/7*100)+'%';
+  a.className='style-card';a.href=startUrl()+'&vorlage='+encodeURIComponent(startSlug(name));picture.className='style-preview';picture.setAttribute('aria-hidden','true');const page=Math.floor(i/32),local=i%32;picture.style.backgroundImage='url(studio-template-previews'+(page?'-'+(page+1):'')+'.webp?v=4)';picture.style.backgroundPosition=((local%4)/3*100)+'% '+(Math.floor(local/4)/7*100)+'%';
   label.textContent=tr(name);meta.textContent=tr(cat)+' · '+(count?count+' '+tr(count===1?'Foto':'Fotos'):tr('Ohne Foto'))+(prod?' · '+startPrice(prod):'');a.append(picture,label,meta);grid.append(a);
  })
 }
