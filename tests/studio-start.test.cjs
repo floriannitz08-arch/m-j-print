@@ -5,11 +5,17 @@ test('three homepages route generic studio links through the style selector and 
 });
 test('style selector renders 142 links, retains language and product, filters by category and offers blank designer',()=>{
  class El {constructor(){this.children=[];this.dataset={};this.style={};this.attrs={};this.value=''}append(...els){this.children.push(...els)}replaceChildren(){this.children=[]}setAttribute(k,v){this.attrs[k]=v}}
- const ids=Object.fromEntries(['selfStart','studioAccountLink','styleFilters','styleCards','styleProduct','styleSearch','stylePrice'].map(k=>[k,new El()]));
- const c=vm.createContext({document:{getElementById:id=>ids[id],createElement:()=>new El()},studioLang:'da',productKeys:['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'],initialProduct:4,studioLocale:'da-DK',studioParams:new URLSearchParams(),tr:s=>s,encodeURIComponent});
+ const ids=Object.fromEntries(['filterTitle','sortLabel','home','withPhoto','topic','nothing','reset','order','previewNote','photo','related','all','current','panel','total','empty','stylesTitle','selfStart','studioAccountLink','styleFilters','styleCards','styleProduct','styleSearch','stylePrice'].map(k=>[k,new El()]));
+ ids.order.append(new El(),new El());
+ const c=vm.createContext({matchMedia:()=>({matches:true}),history:{replaceState(){}},document:{getElementById:id=>ids[id],createElement:()=>new El()},studioLang:'da',productKeys:['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'],initialProduct:4,studioLocale:'da-DK',studioParams:new URLSearchParams(),tr:s=>s,encodeURIComponent});
  vm.runInContext(fs.readFileSync(path.join(dir,'studio-start.js'),'utf8'),c);assert.equal(ids.styleCards.children.length,142);assert.equal(ids.selfStart.href,'studio.html?lang=da&produkt=hoodie');
  const card=ids.styleCards.children.find(x=>x.children[1].textContent==='Herzportrait');assert.equal(card.href,'studio.html?lang=da&produkt=hoodie&vorlage=herzportrait');
  ids.styleFilters.children.find(x=>x.dataset.cat==='Haustiere').onclick();assert.equal(ids.styleCards.children.length,11);ids.styleProduct.value='tanktop';ids.styleProduct.onchange();assert.equal(ids.selfStart.href,'studio.html?lang=da&produkt=tanktop');assert.match(ids.stylePrice.textContent,/17,95/);
+ assert.equal(ids.panel.open,false);assert.equal(ids.stylesTitle.textContent,'Haustiere');
+ ids.photo.value='yes';ids.photo.onchange();assert.equal(ids.styleCards.children.length,10);
+ ids.styleSearch.value='no-matches-123';ids.styleSearch.oninput();assert.equal(ids.empty.hidden,false);
+ ids.reset.onclick();assert.equal(ids.styleCards.children.length,142);
+ ids.order.value='new';ids.order.onchange();assert.match(ids.styleCards.children[0].href,/neon-beats$/);
  assert.ok(fs.statSync(path.join(dir,'studio-template-previews.webp')).size>1000);
 });
 test('main navigation dropdowns link all categories and all designs with matching language',()=>{

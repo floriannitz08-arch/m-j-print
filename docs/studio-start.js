@@ -13,18 +13,82 @@ const startSlug=name=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 document.getElementById('selfStart').href=startUrl();
 document.getElementById('studioAccountLink').href='konto.html?lang='+studioLang;
 const filters=document.getElementById('styleFilters'),grid=document.getElementById('styleCards');let category=startCats.includes(studioParams.get('thema'))?studioParams.get('thema'):'Alle';
+const el=id=>document.getElementById(id);
+const local=(de,en,da)=>studioLang==='en'?en:studioLang==='da'?da:de;
+const mobile=matchMedia('(max-width:800px)');
+function syncPanel(){el('panel').open=!mobile.matches}
+syncPanel();mobile.addEventListener?.('change',syncPanel);
+el('home').textContent=local('Startseite','Home','Forside');
+el('filterTitle').textContent=local('Filter & Suche','Filters & search','Filtre og søgning');
+el('withPhoto').textContent=local('Mit eigenem Foto','With your photo','Med eget foto');
+el('topic').textContent=local('Themen','Topics','Temaer');
+el('nothing').textContent=local('Keine passenden Designs gefunden.','No matching designs.','Ingen matchende designs.');
+el('reset').textContent=local('Filter zurücksetzen','Reset filters','Nulstil filtre');
+el('sortLabel').textContent=local('Sortierung','Sort by','Sortering');
+el('order').children[0].textContent=local('Empfohlen','Recommended','Anbefalet');
+el('order').children[1].textContent=local('Neueste zuerst','Newest first','Nyeste først');
+const listUrl=cat=>startUrl().replace('studio.html','studio-start.html')+(cat==='Alle'?'':'&thema='+encodeURIComponent(cat));
 function startRender(){
  for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.cat===category));
- grid.replaceChildren();document.getElementById('selfStart').href=startUrl();const prod=available.find(p=>p.key===productSelect.value);document.getElementById('stylePrice').textContent=prod?startPrice(prod):'';
- [...startStyles.keys()].sort((a,b)=>Number(b>=133)-Number(a>=133)).forEach(i=>{const [cat,name,count]=startStyles[i];
-  if(category!=='Alle'&&cat!==category)return;const q=search.value.trim().toLowerCase();if(q&&!([cat,name,tr(cat),tr(name)].join(' ').toLowerCase().includes(q)))return;
+ grid.replaceChildren();
+ const prod=available.find(p=>p.key===productSelect.value);
+ const product=prod.names[studioLang]||prod.names.de;
+ document.getElementById('selfStart').href=startUrl();
+ el('all').href=listUrl('Alle');
+ el('current').textContent=category==='Alle'?'':'/ '+tr(category);
+ const title=category==='Alle'?local('Alle Designs','All designs','Alle designs'):tr(category);
+ el('stylesTitle').textContent=title;
+ document.title=title+' | M&J Print';
+ el('previewNote').textContent=prod.key==='t-shirt'?'':local('Vorschau auf schwarzem T-Shirt. Im Designer siehst du dein gewähltes Textil.','Preview on a black T-shirt. Your selected garment appears in the designer.','Eksempel på sort T-shirt. Se dit valgte tekstil i designeren.');
+ el('stylePrice').textContent=startPrice(prod);
+ el('related').replaceChildren();
+ for(const cat of ['Alle','Haustiere','Paare','Familie','Verein & Sport','Geburtstag','Natur & Freizeit','Lustige Sprüche','Hobbys'].filter(v=>v!==category)){
+  const link=document.createElement('a');link.href=listUrl(cat);link.textContent=tr(cat);el('related').append(link)
+ }
+ const q=search.value.trim().toLowerCase(),mode=el('photo').value,order=el('order').value;
+ const indices=[...startStyles.keys()].filter(i=>{
+  const [cat,name,count]=startStyles[i];
+  return (category==='Alle'||cat===category)&&(!mode||Boolean(count)===(mode==='yes'))&&(!q||[cat,name,tr(cat),tr(name)].join(' ').toLowerCase().includes(q))
+ });
+ indices.sort((a,b)=>{
+  if(order==='new')return b-a;
+  if(order==='az'||order==='za')return (order==='az'?1:-1)*tr(startStyles[a][1]).localeCompare(tr(startStyles[b][1]),studioLocale);
+  return Number(b>=133)-Number(a>=133)
+ });
+ el('total').textContent=indices.length+(indices.length===1?' Design':' Designs');
+ el('empty').hidden=indices.length!==0;
+ for(const i of indices){
+  const [,name,count]=startStyles[i];
   const a=document.createElement('a'),picture=document.createElement('div'),label=document.createElement('strong'),meta=document.createElement('span');
-  a.className='style-card';a.href=startUrl()+'&vorlage='+encodeURIComponent(startSlug(name));picture.className='style-preview';picture.setAttribute('aria-hidden','true');const page=Math.floor(i/32),local=i%32;picture.style.backgroundImage='url(studio-template-previews'+(page?'-'+(page+1):'')+'.webp?v=4)';picture.style.backgroundPosition=((local%4)/3*100)+'% '+(Math.floor(local/4)/7*100)+'%';
+  a.className='style-card';a.href=startUrl()+'&vorlage='+encodeURIComponent(startSlug(name));
+  picture.className='style-preview';picture.setAttribute('aria-hidden','true');picture.dataset.action=local('Jetzt gestalten','Customise','Tilpas');
   if(i>=133){picture.style.backgroundImage='url(shirt-'+(i-133)+'.webp)';picture.style.backgroundSize='cover';picture.style.backgroundPosition='center'}
-  label.textContent=tr(name);meta.textContent=tr(cat)+' · '+(count?count+' '+tr(count===1?'Foto':'Fotos'):tr('Ohne Foto'))+(prod?' · '+startPrice(prod):'');a.append(picture,label,meta);grid.append(a);
- })
+  else{
+   const page=Math.floor(i/32),n=i%32;
+   picture.style.backgroundImage='url(studio-template-previews'+(page?'-'+(page+1):'')+'.webp?v=4)';
+   picture.style.backgroundPosition=((n%4)/3*100)+'% '+(Math.floor(n/4)/7*100)+'%'
+  }
+  label.textContent=tr(name);meta.className='meta';
+  meta.textContent=product+(count?' · '+count+' '+tr(count===1?'Foto':'Fotos'):'');
+  const price=document.createElement('div'),dots=document.createElement('span');
+  price.className='price';price.textContent=startPrice(prod);dots.className='dots';
+  const colors=['Schwarz','Weiß','Rot','Grün','Blau'].map(tr).join(', ');
+  dots.setAttribute('role','img');dots.setAttribute('aria-label',colors);dots.title=colors;
+  for(const color of ['#080808','#fff','#d8323d','#269359','#2870d4']){
+   const dot=document.createElement('i');dot.style.background=color;dots.append(dot)
+  }
+  price.append(dots);a.append(picture,label,meta,price);grid.append(a)
+ }
 }
-for(const cat of startCats){const b=document.createElement('button');b.type='button';b.dataset.cat=cat;b.textContent=tr(cat);b.onclick=()=>{category=cat;startRender()};filters.append(b)}
+function selectCategory(cat){
+ category=cat;search.value='';if(mobile.matches)el('panel').open=false;
+ startRender();history.replaceState(null,'',listUrl(category));
+}
+for(const cat of startCats){
+ const b=document.createElement('button');b.type='button';b.dataset.cat=cat;b.textContent=tr(cat);
+ b.onclick=()=>selectCategory(cat);filters.append(b)
+}
+el('reset').onclick=()=>{el('photo').value='';selectCategory('Alle')};
+productSelect.onchange=()=>{startRender();history.replaceState(null,'',listUrl(category))};
+search.oninput=el('order').onchange=el('photo').onchange=startRender;
 startRender();
-
-productSelect.onchange=search.oninput=startRender;
