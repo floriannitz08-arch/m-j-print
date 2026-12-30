@@ -26,7 +26,7 @@ function renderCart(){
  if(!cart.length){const p=document.createElement('p');p.className='empty';p.textContent=tr('Noch keine Textilien im Warenkorb.');$('cartItems').append(p);return}
  for(const item of cart){
   const box=document.createElement('article');box.className='cart-item';
-  const picture=document.createElement('img');picture.alt=tr('Vorschau')+' '+products[item.project.product][0];picture.src=thumbnail(item.project);
+  const picture=document.createElement('img');picture.alt=tr('Vorschau')+' '+products[item.project.product][0];picture.src=thumbnail(item.project);if(document.fonts)loadProjectFonts(item.project).then(()=>{if(picture.isConnected)picture.src=thumbnail(item.project)}).catch(()=>notify(fontError));
   const info=document.createElement('div'),h=document.createElement('h3'),detail=document.createElement('p'),views=document.createElement('p'),price=document.createElement('p');
   h.textContent=projSummary(item.project);detail.textContent=sizeSummary(item.project);views.textContent=activeViews(item.project).map(v=>labels[v]).join(' · ')||tr('Ohne Motiv');price.className='price';price.textContent=isSpecialColor(item.project)?tr('Preis auf Anfrage'):tr('ab')+' '+currency(amount(item.project)/100);info.append(h,detail,views,price);
   const buttons=document.createElement('div');buttons.className='cart-actions';
@@ -65,7 +65,7 @@ $('cartFile').onchange=async e=>{
    for(const o of Object.values(project.objects).flat().filter(o=>o.type==='image')){
     await decodeProjectImage(o)
    }
-   next.push({id:uid(),project:cleanedProject(project)})
+   await loadProjectFonts(project);next.push({id:uid(),project:cleanedProject(project)})
   }
   cart=next;setEdit(null);renderCart();notify('Warenkorb geöffnet.')
  } catch(err){notify(tr('Warenkorb nicht geöffnet: ')+tr(err.message||'Ungültige Datei'))}
@@ -135,6 +135,7 @@ $('checkoutForm').onsubmit=async e=>{
  try{
   const requestKey=JSON.stringify(req);
   if(lastSubmission?.key!==requestKey){
+   await Promise.all(req.items.map(loadProjectFonts));
    const previews=req.items.map(designPreview);
    const payload={...req,previews,submissionId:crypto.randomUUID()};
    if(previews.some(src=>src.length>800000)||new Blob([JSON.stringify(payload)]).size>MAIL_BYTES)throw Error(tr('Die Anfrage ist zu groß für den E-Mail-Versand. Bitte auf mehrere Anfragen aufteilen.'));

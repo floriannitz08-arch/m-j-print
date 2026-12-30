@@ -14,7 +14,7 @@ const STANDARD_COLORS=[0,1,7,9,5],SPECIAL_MIN=10;
 const isSpecialColor=p=>!STANDARD_COLORS.includes(p.color);
 const specialName=p=>p.specialColor??colors[p.color];
 const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
-const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
+const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS',"Abril Fatface","Alfa Slab One","Allura","Anton","Bangers","Barlow Condensed","Bebas Neue","Black Ops One","Caveat","Cinzel Decorative","Cormorant Garamond","DM Mono","Fraunces","Fredericka the Great","Graduate","Great Vibes","Kaushan Script","Lobster","Monoton","Montserrat","Nunito","Oswald","Pacifico","Playfair Display","Poppins","Press Start 2P","Righteous","Rye","Sacramento","Space Grotesk"];
 const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield','arrow','sparkle','sun','moon','leaf','flower','ring','frame','check','ribbon','burst','hex','plus','cross','play','bars','music','pin','cloud','flame','infinity','heartOutline','doubleHeart','paw','bone','starOutline','butterfly','bow','smile','ball','anchor','feather','raindrop','daisy','speech','gift','butterflySmall','triangle','badge','laurel','eye','tree','snowflake','coffee','beer','car','bike','gamepad','dumbbell','globe','book','camera','gradCap','cat','dog','pumpkin','fish','rocket','tent','pizza','skull','headphones','peace','rainbow','egg'];
 function validPhotoFrame(f){
  const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
@@ -60,7 +60,7 @@ export function validateQuote(raw){
     assert(o&&['image','shape','text'].includes(o.type),'Ungültiges Motiv.');
     assert(finite(o.x,0,1)&&finite(o.y,0,1)&&finite(o.scale,p.layout==='free-v1'?.005:.08,1)&&finite(o.rotation,-180,180)&&finite(o.opacity,.1,1),'Ungültige Motivposition.');
     const obj={id:randomUUID(),type:o.type,x:o.x,y:o.y,scale:o.scale,rotation:o.rotation,opacity:o.opacity,flip:o.flip===true,color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#ffffff'};
-    if(o.type==='text'){obj.text=clean(o.text,160);obj.font=fonts.includes(o.font)?o.font:'Arial';obj.weight=['normal','bold','italic','bold italic'].includes(o.weight)?o.weight:'normal'}
+    if(o.type==='text'){if(o.bend!=null){assert(finite(o.bend,-180,180),'Ungültige Textbiegung.');obj.bend=o.bend}obj.text=clean(o.text,160);obj.font=fonts.includes(o.font)?o.font:'Arial';obj.weight=['normal','bold','italic','bold italic'].includes(o.weight)?o.weight:'normal'}
     if(o.type==='shape'){assert(shapes.includes(o.shape),'Unbekannte Form.');obj.shape=o.shape}
     if(o.type==='image'){
      assert(typeof o.src==='string'&&o.src.length<=17000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.src),'Ungültige Bilddatei.');
@@ -297,7 +297,7 @@ export function createShop({env=process.env,fetchImpl=globalThis.fetch,clock=Dat
    if(idOk(id))await lock(id,async()=>{const r=await load(id);if(r.payment?.provider==='stripe'&&r.payment.externalId===event.data.object.id)await reconcile(r,{eventType:event.type})})
   }json(res,200,{received:true})
  }
- const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
+ const types={'.woff2':'font/woff2','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
  async function staticFile(req,res,url){
   assert(req.method==='GET'||req.method==='HEAD','Methode nicht erlaubt.',405);
   const name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname==='/admin'?'/studio-admin.html':url.pathname);
