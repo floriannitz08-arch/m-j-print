@@ -9,14 +9,14 @@ test('style selector renders 142 links, retains language and product, filters by
  ids.order.append(new El(),new El());
  const c=vm.createContext({matchMedia:()=>({matches:true}),history:{replaceState(){}},document:{getElementById:id=>ids[id],createElement:()=>new El()},studioLang:'da',productKeys:['tanktop','t-shirt','longsleeve','pullover','hoodie','poloshirt'],initialProduct:4,studioLocale:'da-DK',studioParams:new URLSearchParams(),tr:s=>s,encodeURIComponent});
  vm.runInContext(fs.readFileSync(path.join(dir,'studio-start.js'),'utf8'),c);assert.equal(ids.styleCards.children.length,142);assert.equal(ids.selfStart.href,'studio.html?lang=da&produkt=hoodie');
- const card=ids.styleCards.children.find(x=>x.children[1].textContent==='Herzportrait');assert.equal(card.href,'studio.html?lang=da&produkt=hoodie&vorlage=herzportrait');
+ const card=ids.styleCards.children.find(x=>x.children[1].textContent==='Golden Retriever & Roses');assert.equal(card.href,'studio.html?lang=da&produkt=hoodie&vorlage=golden-retriever-roses');
  ids.styleFilters.children.find(x=>x.dataset.cat==='Haustiere').onclick();assert.equal(ids.styleCards.children.length,11);ids.styleProduct.value='tanktop';ids.styleProduct.onchange();assert.equal(ids.selfStart.href,'studio.html?lang=da&produkt=tanktop');assert.match(ids.stylePrice.textContent,/17,95/);
  assert.equal(ids.panel.open,false);assert.equal(ids.stylesTitle.textContent,'Haustiere');
  ids.photo.value='yes';ids.photo.onchange();assert.equal(ids.styleCards.children.length,10);
  ids.styleSearch.value='no-matches-123';ids.styleSearch.oninput();assert.equal(ids.empty.hidden,false);
  ids.reset.onclick();assert.equal(ids.styleCards.children.length,142);
- ids.order.value='new';ids.order.onchange();assert.match(ids.styleCards.children[0].href,/neon-beats$/);
- assert.ok(fs.statSync(path.join(dir,'studio-template-previews.webp')).size>1000);
+ ids.order.value='new';ids.order.onchange();assert.match(ids.styleCards.children[0].href,/street-beats$/);
+ assert.ok(fs.statSync(path.join(dir,'rack-0.webp')).size>1000);
 });
 test('main navigation dropdowns link all categories and all designs with matching language',()=>{
  const rows=JSON.parse(fs.readFileSync(path.join(dir,'studio-start.js'),'utf8').split('\n')[1].slice(18,-1));
@@ -31,4 +31,34 @@ test('main navigation dropdowns link all categories and all designs with matchin
  assert.deepEqual(new Set(topics),new Set(rows.map(r=>r[0])));
  for(const [,name] of rows){const slug=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-');assert.ok(header.includes('studio.html?lang='+lang+'&amp;produkt=t-shirt&amp;vorlage='+slug+'"'),page+' '+name)}
  }
+});
+test('all 142 artwork cells and aliases resolve consistently across shop and studio',async()=>{
+ const rows=JSON.parse(fs.readFileSync(path.join(dir,'studio-start.js'),'utf8').split('\n')[1].slice(18,-1));
+ const {loadImage,createCanvas}=require('@napi-rs/canvas');
+ const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-');
+ const t=fs.readFileSync(path.join(dir,'studio-templates.js'),'utf8');
+ assert.ok(t.includes('const collection='+JSON.stringify(rows)+';'));
+ assert.equal(new Set(rows.map(r=>r[0])).size,35);
+ const art=new Set(),routes=new Map();
+ for(const [,name,,id,old] of rows){
+  for(const key of [slug(name),old]){
+   assert.ok(!routes.has(key)||routes.get(key)===name,key);
+   routes.set(key,name)
+  }
+  assert.ok(!art.has(id));art.add(id)
+ }
+ assert.equal(art.size,142);
+ const designs=new Set();
+ for(let i=0;i<9;i++){
+  const page=await loadImage(path.join(dir,'ink-'+i+'.webp')),rack=await loadImage(path.join(dir,'rack-'+i+'.webp'));
+  assert.equal(page.width,1280);assert.equal(rack.width,1440);
+  const c=createCanvas(32,32),g=c.getContext('2d');
+  for(let n=0;n<16;n++){
+   if(!art.has(i*16+n))continue;
+   g.clearRect(0,0,32,32);g.drawImage(page,320*(n%4),Math.floor(n/4)*320,320,320,0,0,32,32);
+   assert.ok(g.getImageData(0,0,32,32).data.filter((b,j)=>j%4===3&&b>64).length>80);
+   designs.add(c.toDataURL())
+  }
+ }
+ assert.equal(designs.size,142);
 });

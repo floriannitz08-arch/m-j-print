@@ -9,7 +9,7 @@ const elements=new Map();for(const id of source.matchAll(/\bid="([^"]+)"/g))elem
 const mainCanvas=createCanvas(600,600);mainCanvas.getBoundingClientRect=()=>({left:0,top:0,width:600,height:600});mainCanvas.addEventListener=()=>{};mainCanvas.setPointerCapture=()=>{};elements.set('canvas',mainCanvas);
 const artCanvas=createCanvas(1,1);const handlers={};artCanvas.addEventListener=(name,fn)=>handlers[name]=fn;
 artCanvas.getBoundingClientRect=()=>({left:0,top:0,width:artCanvas.width,height:artCanvas.height});elements.set('artCanvas',artCanvas);
-const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?createCanvas(512,512):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
+const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?Object.assign(createCanvas(1,1),{style:{}}):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
 const oldAppend=El.prototype.append;El.prototype.append=function(...x){oldAppend.apply(this,x);for(const item of x)if(item.id)elements.set(item.id,item)};
 class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value.split('?')[0]):value}get src(){return super.src}}
 const requests=[];
@@ -27,13 +27,13 @@ const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studi
  if(process.env.MJ_QUERY?.includes('vorlage=')){for(let i=0;i<200&&!run('active()?.src');i++)await new Promise(r=>setTimeout(r,30));assert.ok(run('active().src.startsWith("data:image/png")'));assert.equal(run('active().type'),'image');console.log('PASS editable image in template',run('active().name'));return}
  for(let t=0;t<100 && run('garments.filter(Boolean).length')<6;t++)await new Promise(r=>setTimeout(r,25));
  $('addTemplate').onclick();assert.equal($('templateCards').children.length,142);$('templateCategory').value='Haustiere';$('templateCategory').onchange();assert.equal($('templateCards').children.length,11);
- $('templateAccent').value='#ff0088';$('templateAccent').oninput();const card=$('templateCards').children.find(b=>b.children[1]?.textContent==='Tierportrait mit Herzen');await card.onclick();assert.equal(run('current().filter(o=>o.type==="shape"&&o.color==="#ff0088").length'),4);
+ $('templateAccent').value='#ff0088';$('templateAccent').oninput();const card=$('templateCards').children.find(b=>b.children[1]?.textContent==='Magnolia Poodle');await card.onclick();assert.equal(run('current().filter(o=>o.type==="image").length'),1);
  assert.equal($('templateSlots').hidden,false);
  const c=createCanvas(1200,900),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1200,900);g.fillStyle='#f00';g.fillRect(300,200,600,500);const src=c.toDataURL('image/png');
  context.FileReader=class{readAsDataURL(f){this.result=f.data;this.onload()}};
  $('templateSlotButtons').children[0].onclick();await $('templateFile').onchange({target:{files:[{type:'image/png',size:c.toBuffer('image/png').length,name:'dog.png',data:src}],value:''}});
  assert.equal($('artEditor').open,true);$('artAuto').onclick();assert.equal(artCanvas.getContext('2d').getImageData(0,0,1,1).data[3],0);
- await $('artAccept').onclick();assert.equal($('artEditor').open,false);assert.equal(run('active().imageShape'),'heart');assert.equal(run('active().originalSrc'),src);assert.equal(run('active().pixelWidth'),1200);assert.notEqual(run('active().src'),src);
+ await $('artAccept').onclick();assert.equal($('artEditor').open,false);assert.equal(run('active().imageShape'),'circle');assert.equal(run('active().originalSrc'),src);assert.equal(run('active().pixelWidth'),1200);assert.notEqual(run('active().src'),src);
  $('addShape').onclick();assert.equal($('motifButtons').children.length,74);$('motifSearch').value='Pfote';$('motifColor').value='#00dd88';$('motifSearch').oninput();assert.equal($('motifButtons').children.length,1);$('motifButtons').children[0].onclick();assert.equal(run('active().color'),'#00dd88');
  $('addBackground').onclick();assert.equal($('artLayerPatterns').children.length,14);await $('artLayerPatterns').children[0].onclick();assert.equal(run('current()[0].type'),'image');
  const photo=createCanvas(5000,3500),photoCtx=photo.getContext('2d');

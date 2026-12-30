@@ -269,7 +269,7 @@ const translations={
 "Keine passenden Motive.":["No matching artwork.", "Ingen matchende motiver."],
 "Text- und Motivvorlagen":["Text and artwork templates", "Tekst- og motivskabeloner"],
 "Designvorlagen":["Design templates", "Designskabeloner"],
-"Wähle ein Design. Texte, Farben, Formen und eigene Fotos bleiben einzeln bearbeitbar. Vorhandene Motive bleiben erhalten.":["Choose a design. Text, colours, shapes and your photos remain individually editable. Existing artwork is preserved.", "Vælg et design. Tekst, farver, former og fotos kan redigeres enkeltvis. Eksisterende motiver bevares."],
+"Wähle eine Illustration. Eigene Fotos, Texte und Formen kannst du als separate Ebenen ergänzen.":["Choose an illustration. Add your own photos, text and shapes as separate layers.", "Vælg en illustration. Tilføj dine egne fotos, tekster og former som separate lag."],
 "Thema":["Theme", "Tema"],
 "Hauptfarbe":["Primary colour", "Hovedfarve"],
 "Akzentfarbe":["Accent colour", "Accentfarve"],
