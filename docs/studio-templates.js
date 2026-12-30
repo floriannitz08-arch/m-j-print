@@ -11,6 +11,7 @@
  }
  async function prepare(t){
   const id=t[2][0].print,im=await sheet(Math.floor(id/16)),c=document.createElement('canvas');
+  imgCache.set('ink-'+Math.floor(id/16)+'.webp',im);
   c.width=c.height=320;const g=c.getContext('2d');
   g.drawImage(im,(id%4)*320,Math.floor(id/4)%4*320,320,320,0,0,320,320);
   const primary=$('templatePrimary').value,accent=$('templateAccent').value;
@@ -41,19 +42,168 @@
   return c
  }
  function valid(){return selection&&selection.state===state&&selection.product===state.product&&selection.view===state.view&&current().some(o=>selection.ids.includes(o.id))}
+ const say=(de,en,da)=>studioLang==='en'?en:studioLang==='da'?da:de;
+ const label={
+  polaroid:['Foto im Polaroid ersetzen','Replace Polaroid photo','Udskift foto i polaroidrammen'],
+  lens:['Foto ins Objektiv','Photo in lens','Foto i objektivet'],
+  ball:['Foto auf den Ball','Photo on the ball','Foto på bolden'],
+  sun:['Foto in die Sonne','Photo in the sun','Foto i solen'],
+  moon:['Foto in den Mond','Photo in the moon','Foto i månen'],
+  badge:['Wappen einsetzen','Insert crest','Indsæt emblem'],
+  globe:['Foto in die Weltkugel','Photo in globe','Foto i globussen'],
+  dial:['Zifferblatt ersetzen','Replace clock face','Udskift urskiven'],
+  disc:['Foto in die Discokugel','Photo in disco ball','Foto i diskokuglen'],
+  speaker:['Foto im Lautsprecher','Photo in speaker','Foto i højttaler'],
+  compass:['Kompassmitte ersetzen','Replace compass centre','Udskift kompascentrum'],
+  portrait:['Porträt einsetzen','Insert portrait','Indsæt portræt'],
+  number:['Nummer ändern','Change number','Skift nummer']
+ };
+ // Coordinates in the original 320px artwork tiles, independent of garment and zoom.
+ const presets={
+  7:['polaroid',152,135,214,199,-8.1],9:['disc',165,111,155,155],14:['sun',181,87,153,153],
+  17:['badge',160,176,154,154],18:['number',160,144,220,206,0],20:['badge',161,91,88,88],
+  29:['sun',207,79,53,53],36:['sun',253,90,20,20],45:['moon',183,60,70,70],54:['dial',162,140,172,172],
+  64:['number',160,174,208,186,0],72:['lens',193,180,158,158],78:['sun',159,121,113,113],
+  79:['ball',222,125,157,157],80:['moon',194,49,32,32],83:['sun',255,127,49,49],91:['globe',147,147,264,264],
+  92:['lens',216,242,48,48],100:['sun',201,109,161,161],108:['compass',161,151,192,192],140:['speaker',101,192,83,83]
+ };
+ const portraits={0:[175,98,162],1:[165,169,161],2:[155,100,148],3:[163,143,161],4:[151,134,163],5:[163,106,135],10:[158,119,185],11:[172,120,143],19:[168,161,162],23:[164,137,156],27:[151,131,160],32:[165,124,165],37:[168,145,183],59:[167,135,120],75:[159,157,155],81:[159,131,152],86:[154,127,157],87:[155,124,136],90:[146,133,159],105:[149,141,145],109:[155,116,112],114:[156,135,163],132:[167,135,158],133:[159,136,153],136:[165,148,151]};
+ for(const [id,[x,y,d]] of Object.entries(portraits))presets[id]=['portrait',x,y,d,d];
+ const frameFor=(art,kind,box,points)=>({art,kind,box,...(points?{points}:{})});
+ const artIndex=new Map(collection.map(row=>[row[1]+'.png',row[3]]));
+ function uploadPart(o,options){
+  if(options.newFrame&&!o.photoFrame&&o.src.startsWith('data:image/png;base64,')&&o.src.length<=650000&&o.pixelWidth===320&&o.pixelHeight===320)options.newFrame.base=o.src;
+  chosen={target:o.id,view:state.view,options};$('templateFile').click()
+ }
+ const groups=[
+  [[0,1,2,3,4,5,10,11,12,13,133],['Tiername','Pet name','Kæledyrets navn']],
+  [[6,7,14,15,16,38,39,40,41,42],['Namen und Datum','Names and date','Navne og dato']],
+  [[17,18,19,20,76,77,78,79,80,81,82],['Vereinsname oder Rückennummer','Team name or player number','Klubnavn eller rygnummer']],
+  [[23,24,64,65,66],['Geburtstagsname oder Alter','Birthday name or age','Navn eller alder']],
+  [[25,26,116,117],['Firmenname','Business name','Firmanavn']],
+  [[57,58,59],['Klasse und Abschlussjahr','Class and graduation year','Klasse og afgangsår']],
+  [[60,61,62],['Name und Geburtsdatum','Name and birth date','Navn og fødselsdato']],
+  [[83,84,85,135],['Fahrzeugmodell oder Kennzeichen','Car model or plate','Bilmodel eller nummerplade']],
+  [[91,92,93,94,95,96,134],['Ort oder Koordinaten','Place or coordinates','Sted eller koordinater']],
+  [[45,46,47,48,49,50,53,54,32,33,34,35,36,37],['Persönlicher Gruß','Personal greeting','Personlig hilsen']],
+  [[8,21,22,63,141],['Eure Namen','Your names','Jeres navne']],
+  [Array.from({length:12},(_,i)=>120+i),['Name und Sternzeichen','Name and zodiac sign','Navn og stjernetegn']]
+ ];
+ function personalLine(o,id){
+  const form=$('personalLine'),input=$('lineText');
+  const title=say(...(groups.find(([ids])=>ids.includes(id))?.[1]||['Name oder Spruch','Name or slogan','Navn eller slogan']));
+  if(form.forId!==o.id){form.forId=o.id;input.value=''}
+  form.hidden=false;$('lineLabel').textContent=title;$('lineInsert').textContent=say('Einfügen','Insert','Indsæt');
+  form.onsubmit=e=>{
+   e.preventDefault();const text=input.value.trim();if(active()!==o||!text||current().length>=100)return;
+   addObject({id:uid(),type:'text',text,x:o.x,y:Math.min(.95,o.y+imageHeight(o)*.58),scale:Math.min(o.scale*.82,.065*text.length),rotation:o.rotation});
+   input.value=''
+  }
+ }
+ function actions(o,id){
+  personalLine(o,id);const buttons=$('templateSlotButtons');
+  const button=(title,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;buttons.append(b)};
+  $('templateSlots').hidden=false;
+  if(o.photoFrame){
+   $('templateSlotHelp').textContent=say('Passe den Bildausschnitt an oder wähle ein neues Foto.','Adjust the crop or choose another photo.','Tilpas udsnittet eller vælg et nyt foto.');
+   button(say('Foto wechseln','Change photo','Skift foto'),()=>uploadPart(o,{newFrame:o.photoFrame}));
+   button(say('Originalmotiv wiederherstellen','Restore artwork','Gendan motiv'),async()=>{
+    const row=templates.find(t=>t[2][0].print===id),[data]=await prepare(row);
+    if(active()!==o)return;
+    transact(()=>{for(const key of ['photoFrame','originalSrc','originalName','originalPixelWidth','originalPixelHeight','cropX','cropY','cropZoom'])delete o[key];Object.assign(o,data,{imageShape:'rect'})})
+   });
+  }else if(id!==12){
+   $('templateSlotHelp').textContent=say('Wähle einen Bereich für dein Foto oder markiere ihn selbst.','Choose a photo area or draw your own.','Vælg et fotoområde eller markér det selv.');
+  }
+  const quick=presets[id];
+  if(quick&&!o.photoFrame){
+   const [key,x,y,w,h,angle]=quick;
+   button(say(...label[key]),()=>key==='number'?openRegion(o,id,quick):uploadPart(o,{newFrame:frameFor(id,angle==null?'oval':'rect',[x,y,w,h,angle||0])}))
+  }
+  if(id!==12&&!o.photoFrame)button(say('Motiv mit Foto füllen','Fill design with photo','Fyld motiv med foto'),()=>uploadPart(o,{newFrame:frameFor(id,'print',[160,160,320,320,0])}));
+  if(!o.photoFrame)button(say('Bereich selbst markieren','Select custom area','Markér eget område'),()=>openRegion(o,id));
+
+ }
+ let region;
+ const part=$('partDialog'),pad=$('partCanvas');
+ function bounds(){
+  const {points,kind}=region,x=points.filter((_,i)=>!(i%2)),y=points.filter((_,i)=>i%2);
+  const x1=Math.min(...x),x2=Math.max(...x),y1=Math.min(...y),y2=Math.max(...y);
+  return [(x1+x2)/2,(y1+y2)/2,x2-x1,y2-y1,0]
+ }
+ function path(g){
+  const [x,y,w,h]=bounds(),{kind,points:p}=region;g.beginPath();
+  if(kind==='oval')g.ellipse(x,y,w/2,h/2,0,0,Math.PI*2);
+  else if(kind==='rect')g.rect(x-w/2,y-h/2,w,h);
+  else {g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()}
+ }
+ function repaint(){
+  const g=pad.getContext('2d');g.save();g.scale(2,2);g.clearRect(0,0,320,320);g.drawImage(region.im,0,0,320,320);
+  path(g);g.fillStyle='#ffcb462b';g.fill();g.strokeStyle='#000';g.lineWidth=2;g.stroke();g.strokeStyle='#ffda80';g.lineWidth=1.5;g.setLineDash([5,3]);g.stroke();g.restore();
+  for(const kind of ['rect','oval','free'])$('part'+kind[0].toUpperCase()+kind.slice(1)).setAttribute('aria-pressed',String(region.kind===kind))
+ }
+ function openRegion(o,id,quick){
+  const [,x,y,w,h]=quick||['',160,160,164,164];
+  region={o,id,im:loadImage(o.src),kind:'rect',points:[x-w/2,y-h/2,x+w/2,y+h/2]};
+  const labels={Title:['Bereich personalisieren','Personalise area','Tilpas område'],Hint:['Ziehe über das Motiv. Mit den Pfeiltasten verschiebst du die Auswahl, mit Umschalt + Pfeil änderst du die Größe.','Drag over the design. Move with arrows, resize with Shift + arrows.','Træk hen over motivet. Flyt med piletaster, tilpas med Skift + pil.'],Rect:['Rechteck','Rectangle','Rektangel'],Oval:['Oval','Oval','Oval'],Free:['Freihand','Freehand','Frihånd'],Photo:['Foto einsetzen','Insert photo','Indsæt foto'],Clear:['Entfernen','Erase','Fjern'],Tint:['Einfärben','Tint','Farvelæg'],Write:['Text einsetzen','Insert text','Indsæt tekst'],Cancel:['Abbrechen','Cancel','Annuller']};
+  for(const [key,names] of Object.entries(labels))$('part'+key).textContent=say(...names);
+  $('partText').value='';$('partText').placeholder=say('Name / Zahl','Name / number','Navn / tal');$('partText').setAttribute('aria-label',$('partText').placeholder);
+  $('partColor').setAttribute('aria-label',say('Farbe','Colour','Farve'));pad.setAttribute('aria-label',$('partHint').textContent);$('partStatus').textContent='';
+  part.showModal();repaint()
+ }
+ for(const kind of ['Rect','Oval','Free'])$('part'+kind).onclick=()=>{const [x,y,w,h]=bounds();region.kind=kind.toLowerCase();region.points=[x-w/2,y-h/2,x+w/2,y+h/2];repaint()};
+ const point=e=>{const r=pad.getBoundingClientRect();return [clamp((e.clientX-r.left)*320/r.width,0,320),clamp((e.clientY-r.top)*320/r.height,0,320)]};
+ pad.onpointerdown=e=>{if(!e.isPrimary)return;pad.setPointerCapture(e.pointerId);region.drag=e.pointerId;region.points=point(e);repaint()};
+ pad.onpointermove=e=>{if(region.drag!==e.pointerId)return;const p=region.points;if(region.kind==='free'){if(p.length<1024)p.push(...point(e));else p.splice(-2,2,...point(e))}else p.splice(2,2,...point(e));repaint()};
+ pad.onpointerup=e=>{pad.onpointermove(e);delete region.drag};pad.onpointercancel=()=>{delete region.drag};
+ pad.onkeydown=e=>{
+  const d={ArrowLeft:[-3,0],ArrowRight:[3,0],ArrowUp:[0,-3],ArrowDown:[0,3]}[e.key];if(!d)return;e.preventDefault();
+  const [x,y,w,h]=bounds();region.points=region.points.map((v,i)=>{const a=i%2;return clamp(v+d[a]*(e.shiftKey?(v-[x,y][a])/Math.max(1,[w,h][a]):1),0,320)});repaint()
+ };
+ $('partCancel').onclick=()=>part.close();
+ async function applyPart(action){
+  const r=region,{o,id,kind,points}=r,box=bounds(),[x,y,w,h]=box;
+  if(active()!==o||w<3||h<3||(kind==='free'&&points.length<6)){$('partStatus').textContent=say('Markiere einen größeren Bereich.','Select a larger area.','Markér et større område.');return}
+  if(action==='Photo'){part.close();uploadPart(o,{newFrame:frameFor(id,kind,box,kind==='free'?points:undefined)});return}
+  const text=$('partText').value.trim(),color=$('partColor').value;
+  if(action==='Write'&&current().length>=100){$('partStatus').textContent=tr('Zu viele Ebenen.');return}
+  if(action==='Write'&&!text){$('partText').focus();return}
+  if(r.busy)return;r.busy=true;
+  try{
+   const c=document.createElement('canvas');c.width=c.height=320;const g=c.getContext('2d');g.drawImage(r.im,0,0,320,320);
+   path(g);g.clip();
+   if(action==='Tint'){g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=color;g.fillRect(0,0,320,320)}
+   else g.clearRect(0,0,320,320);
+   const src=c.toDataURL('image/png'),im=await decode(src);
+   if(active()!==o||r!==region||!part.open)return;
+   imgCache.set(src,im);
+   transact(()=>{
+    if(!o.originalSrc){o.originalSrc=o.src;o.originalName=o.name;o.originalPixelWidth=o.pixelWidth;o.originalPixelHeight=o.pixelHeight}
+    o.src=src;o.pixelWidth=o.pixelHeight=320;
+    if(action==='Write'){
+     const angle=o.rotation*Math.PI/180,dx=(x/320-.5)*o.scale*(o.flip?-1:1),dy=(y/320-.5)*imageHeight(o);
+     const v=base({type:'text',text,color,weight:'bold',font:'Arial',scale:Math.min(w*o.scale/320,h*imageHeight(o)*text.length*.54/320),rotation:o.rotation,x:o.x+dx*Math.cos(angle)-dy*Math.sin(angle),y:o.y+dx*Math.sin(angle)+dy*Math.cos(angle)});
+     bounded(v);current().push(v);state.selected=v.id
+    }
+   });part.close()
+  }catch(e){$('partStatus').textContent=tr('Bild konnte nicht verarbeitet werden.')}finally{r.busy=false}
+ }
+ for(const k of ['Photo','Tint','Clear','Write'])$('part'+k).onclick=()=>applyPart(k);
+
  function slotDisplay(){
-  const o=active();
+  $('personalLine').hidden=true;const o=active(),id=o?.photoFrame?.art??artIndex.get(o?.name);
   if(o?.type==='image'&&(o.imageShape==='paw'||o.name==='Forest Tracks.png')){
    $('templateSlots').hidden=false;
    $('templateSlotHelp').textContent=tr('Dein Foto füllt die Pfote. Nach dem Übernehmen kannst du den Ausschnitt verschieben und vergrößern.');
    const b=document.createElement('button');b.type='button';
    b.textContent=tr(o.imageShape==='paw'?'Foto in der Pfote wechseln':'Pfote mit eigenem Foto füllen');
    b.onclick=()=>{chosen={pawId:o.id,view:state.view};$('templateFile').click()};
-   $('templateSlotButtons').replaceChildren(b);return
+   $('templateSlotButtons').replaceChildren(b);if(id===12)actions(o,id);else personalLine(o,12);return
   }
-  const show=valid()&&selection.slots.length>0;$('templateSlots').hidden=!show;$('templateSlotButtons').replaceChildren();if(!show)return;
+  const show=valid()&&selection.slots.length>0&&!o?.photoFrame&&id!==7;$('templateSlots').hidden=!show;$('templateSlotButtons').replaceChildren();if(!show){if(o?.type==='image'&&id!=null)actions(o,id);return}
   $('templateSlotHelp').textContent=tr('Du kannst das Motiv bearbeiten oder durch dein eigenes Bild ersetzen.');
   for(const [i,s] of selection.slots.entries()){const b=document.createElement('button');const filled=current().some(o=>o.id===s.layer);b.type='button';b.textContent=filled?tr('Foto ersetzen')+' '+(i+1):tr('Foto hinzufügen')+' '+(i+1);b.onclick=()=>{chosen={selection,index:i};$('templateFile').click()};$('templateSlotButtons').append(b)}
+  if(o?.type==='image'&&id!=null)actions(o,id)
  }
  const slug=name=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-');
  let loading=false;
@@ -85,6 +235,12 @@
  $('addTemplate').onclick=()=>{$('templatePrimary').value=state.color===1?'#202020':'#ffffff';$('templateAccent').value='#e7b655';$('templateCategory').value='Alle';$('templateSearch').value='';build();dialog.showModal()};$('templateClose').onclick=()=>dialog.close();
  $('templateCategory').onchange=$('templateSearch').oninput=$('templatePrimary').oninput=$('templateAccent').oninput=build;
  $('templateFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!chosen)return;
+  if(chosen.target){
+   const {target,view,options}=chosen;chosen=null;if(active()?.id!==target||state.view!==view)return;
+   pending={targetId:target,targetView:view,...options};
+   try{await $('imageInput').onchange({target:{files:[f],value:''}})}finally{pending=null}
+   return
+  }
   if(chosen.pawId){
    const {pawId,view}=chosen;chosen=null;
    if(active()?.id!==pawId||view!==state.view)return;

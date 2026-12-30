@@ -9,6 +9,7 @@ const elements=new Map();for(const id of source.matchAll(/\bid="([^"]+)"/g))elem
 const mainCanvas=createCanvas(600,600);mainCanvas.getBoundingClientRect=()=>({left:0,top:0,width:600,height:600});mainCanvas.addEventListener=()=>{};mainCanvas.setPointerCapture=()=>{};elements.set('canvas',mainCanvas);
 const artCanvas=createCanvas(1,1);const handlers={};artCanvas.addEventListener=(name,fn)=>handlers[name]=fn;
 artCanvas.getBoundingClientRect=()=>({left:0,top:0,width:artCanvas.width,height:artCanvas.height});elements.set('artCanvas',artCanvas);
+const partCanvas=createCanvas(640,640);partCanvas.setAttribute=()=>{};partCanvas.setPointerCapture=()=>{};partCanvas.getBoundingClientRect=()=>({left:0,top:0,width:640,height:640});elements.set('partCanvas',partCanvas);
 const document={getElementById:id=>elements.get(id)||null,createElement:t=>t==='canvas'?Object.assign(createCanvas(1,1),{style:{}}):new El(t),createTextNode:t=>new El('text'),querySelectorAll:s=>[...elements.get(s==='.product'?'products':'swatches').children],addEventListener(){},activeElement:null,body:new El(),querySelector:()=>({value:'stripe'})};
 const oldAppend=El.prototype.append;El.prototype.append=function(...x){oldAppend.apply(this,x);for(const item of x)if(item.id)elements.set(item.id,item)};
 class Img extends NativeImage {set src(value){super.src=typeof value==='string'&&!value.startsWith('data:')?path.resolve(dir,value.split('?')[0]):value}get src(){return super.src}}
@@ -52,6 +53,37 @@ const run=s=>vm.runInContext(s,context);run(fs.readFileSync(path.join(dir,'studi
  run('undo()');assert.equal(run('active().name'),'Forest Tracks.png');
  run('redo()');assert.equal(run('active().imageShape'),'paw');
  console.log('PASS photo fills paw, crop controls, mask, undo and redo');
+ const templatesData=JSON.parse(fs.readFileSync(path.join(dir,'studio-start.js'),'utf8').split('const startStyles=')[1].split(';')[0]);
+ const savedName=run('active().name');run("active().imageShape='rect'");
+ let targeted=0;
+ for(const [,title,,id] of templatesData){
+  context.testName=title+'.png';run("active().name=testName;window.mjUpdateTemplateSlots()");
+  const buttons=$('templateSlotButtons').children.map(b=>b.textContent);
+  assert.ok(buttons.includes('Bereich selbst markieren'),title);
+  assert.ok(buttons.includes(id===12?'Pfote mit eigenem Foto füllen':'Motiv mit Foto füllen'),title);
+  assert.equal($('personalLine').hidden,false);if(buttons.length>2||id===12)targeted++
+ }
+ context.testName=savedName;run("active().name=testName;active().imageShape='paw';window.mjUpdateTemplateSlots()");
+ console.log('PASS photo, custom area and text actions on all',templatesData.length,'designs;',targeted,'specialised shortcuts');
+ const pressPart=title=>{const b=$('templateSlotButtons').children.find(b=>b.textContent===title);assert.ok(b,title);return b.onclick()};
+ const acceptPart=async()=>{await $('templateFile').onchange({target:{files:[{type:'image/png',size:c.toBuffer('image/png').length,name:'pet.png',data:src}],value:''}});await $('artAccept').onclick();assert.equal($('artEditor').open,false)};
+ $('addTemplate').onclick();await $('templateCards').children.find(b=>b.children[1]?.textContent==='Polaroid Sunset').onclick();
+ pressPart('Foto im Polaroid ersetzen');await acceptPart();
+ assert.equal(run('active().photoFrame.art'),7);assert.equal(run('active().src'),src);
+ const shot=createCanvas(320,320);context.shot=shot;
+ run("drawObject(shot.getContext('2d'),{...active(),scale:1,heightScale:1,x:.5,y:.5},{x:0,y:0,w:320,h:320})");
+ const pixelAt=(x,y)=>[...shot.getContext('2d').getImageData(x,y,1,1).data];
+ assert.deepEqual(pixelAt(152,135),[255,0,0,255]);assert.ok(pixelAt(162,262)[1]>160);assert.equal(pixelAt(0,0)[3],0);
+ assert.equal(run("sanitizeProject(JSON.parse(JSON.stringify({format:'mj-print-studio-v1',state}))).objects.front.at(-1).photoFrame.art"),7);
+ await pressPart('Originalmotiv wiederherstellen');pressPart('Bereich selbst markieren');$('partFree').onclick();
+ const drag=(x,y)=>({clientX:x,clientY:y,isPrimary:true,pointerId:1});
+ partCanvas.onpointerdown(drag(60,80));partCanvas.onpointermove(drag(560,80));partCanvas.onpointerup(drag(260,450));
+ await $('partPhoto').onclick();await acceptPart();assert.equal(run('active().photoFrame.kind'),'free');
+ await pressPart('Originalmotiv wiederherstellen');pressPart('Bereich selbst markieren');await $('partClear').onclick();assert.ok(run('active().originalSrc'));run('undo()');
+ pressPart('Motiv mit Foto füllen');await acceptPart();assert.equal(run('active().photoFrame.kind'),'print');
+ $('lineText').value='Milo & Luna';$('personalLine').onsubmit({preventDefault(){}});
+ assert.equal(run("active().text"),'Milo & Luna');run('undo()');
+ console.log('PASS Polaroid inset, project persistence, freehand, erase and silhouette');
  $('addShape').onclick();assert.equal($('motifButtons').children.length,74);$('motifSearch').value='Pfote';$('motifColor').value='#00dd88';$('motifSearch').oninput();assert.equal($('motifButtons').children.length,1);$('motifButtons').children[0].onclick();assert.equal(run('active().color'),'#00dd88');
  $('addBackground').onclick();assert.equal($('artLayerPatterns').children.length,14);await $('artLayerPatterns').children[0].onclick();assert.equal(run('current()[0].type'),'image');
  const photo=createCanvas(5000,3500),photoCtx=photo.getContext('2d');

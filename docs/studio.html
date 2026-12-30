@@ -44,7 +44,18 @@
 
 .template-dialog{width:min(780px,calc(100% - 24px));max-height:91dvh;overflow:auto}.template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.template-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;min-width:0;text-align:left}.template-card canvas{width:100%;height:auto;aspect-ratio:1;border-radius:6px;background:#282722}.template-card span{font-size:12px;line-height:1.35}.template-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.template-controls label{font-size:13px;display:flex;align-items:center;gap:5px}.template-controls input[type=color]{height:32px;width:42px;padding:2px}.template-slots{padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px}.template-slots button{margin:4px 5px 0 0}.template-slots p{margin:0 0 4px;font-size:12px}@media(max-width:600px){.template-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.template-card{padding:6px}.template-controls{gap:7px}}
 </style>
-<link rel="stylesheet" href="brand-language.css?v=1"><link rel="stylesheet" href="headings.css?v=2"></head>
+<link rel="stylesheet" href="brand-language.css?v=1"><link rel="stylesheet" href="headings.css?v=2"><style>#partDialog{width:min(96vw,540px);max-height:94dvh;overflow:auto;background:#0b0b0b;color:white;border:1px solid #66522e;border-radius:16px;padding:14px;text-align:center}
+#partDialog::backdrop{background:#000c}
+#partDialog h2,#partDialog p{margin:4px auto;font-size:14px}
+#partDialog h2{color:#ebc36a;font-size:20px}
+.part-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:9px 0}
+.part-row button{font-size:13px;padding:8px;min-height:40px}
+.part-row button[aria-pressed=true]{color:#111;background:#ebc36a}
+#partText{width:128px;max-width:100%}#partColor{width:42px}
+#partCanvas{display:block;width:min(100%,46dvh);height:auto;aspect-ratio:1;margin:auto;touch-action:none;cursor:crosshair;background:#222;border-radius:8px}
+#templateSlotButtons{display:flex;flex-wrap:wrap;gap:5px}
+#templateSlotButtons button{margin:0;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+</style></head>
 <body>
 <a class="skip" href="#studio">Zum Gestalter springen</a>
 <header class="site-header"><a class="brand" href="./"><span class="mj-wordmark"><img src="logo-neu.webp" alt="" width="53" height="53"><span class="mj-tag mj-tag-en" aria-hidden="true"><span>WHERE SERVICE &amp; QUALITY</span><span>COME FIRST</span></span><span class="mj-tag mj-tag-da" aria-hidden="true"><span>HVOR SERVICE OG KVALITET</span><span>KOMMER I FØRSTE RÆKKE</span></span></span><div><strong>M&amp;J PRINT</strong><span>Designstudio</span></div></a><div class="header-actions"><a class="text-link" href="./">Zur Website</a><a id="studioStartLink" class="text-link" href="studio-start.html">Stile entdecken</a><a id="studioAccountLink" class="account-link" href="konto.html?lang=de">Mein Konto</a><button id="cartOpen" class="cart-counter" aria-label="Warenkorb öffnen">Warenkorb <span class="cart-badge" id="cartCount">0</span></button><button id="openProject">Öffnen</button><button id="saveProject" class="primary">Projekt speichern</button></div></header><div id="previewBanner" class="preview-banner" role="note" hidden>Designvorschau – der direkte E-Mail-Versand und Onlinekauf sind noch nicht freigeschaltet. Entwürfe können lokal gespeichert werden.</div>
@@ -52,7 +63,7 @@
 <aside class="panel panel-body" aria-label="Produkt konfigurieren"><p class="eyebrow">Produkt</p><h2>Dein Textil</h2><div class="product-grid" id="products"></div><div class="divider"></div><h3>Textilfarbe</h3><div id="swatches" class="swatches" aria-label="Textilfarben"></div><p class="color-name" id="colorName"></p><button id="specialColorButton" class="wide" type="button" aria-pressed="false">Weitere Farbe anfragen</button><div id="specialColorField" class="special-color-field" hidden><label class="form-label" for="specialColor">Gewünschte Sonderfarbe</label><input id="specialColor" type="text" maxlength="80" placeholder="z. B. Gelb, Rosa, Navy"><p class="help">Die Textilfarbe in der Vorschau ist nur ein Platzhalter.</p></div><p class="help"><strong>Weitere Farben auf Anfrage. Mindestabnahme für Sonderfarben: 10 Stück.</strong></p><p class="help">Größen und Verfügbarkeit werden bei der Anfrage bestätigt.</p><div class="divider"></div><h3>Textilansicht</h3><div class="views" id="positions"></div><p class="help" id="positionHelp">Platziere Motive frei auf der gesamten sichtbaren Textilfläche. Außerhalb der Kontur wird das Motiv in der Vorschau abgeschnitten. Die tatsächliche Druckbarkeit wird vor dem Auftrag geprüft.</p></aside>
 <section class="panel workspace" aria-label="Designfläche"><div class="workspace-head"><div><p class="eyebrow">M&amp;J Designstudio</p><h1>Dein Motiv. Dein Style.</h1></div><div class="history"><button id="undo" aria-label="Rückgängig"><b>↶</b> Rückgängig</button><button id="redo" aria-label="Wiederholen"><b>↷</b> Wiederholen</button></div></div><div class="tools" aria-label="Gestaltungswerkzeuge"><button id="addText">＋ Text</button><button id="addImage">↑ Bild hochladen</button><button id="assistOpen">✦ Motiv-Assistent</button><button id="addShape">◇ Motive</button><button id="addBackground" type="button">▧ Hintergründe</button><button id="addTemplate">▤ Vorlagen</button><button id="togglePreview" aria-pressed="false">Vorschau</button></div>
 <div class="stage"><div class="canvas-wrap"><canvas id="canvas" width="600" height="600" tabindex="0" aria-label="Gestaltungsvorschau. Gewähltes Motiv mit Pfeiltasten verschieben, Entfernen löscht das Motiv."></canvas></div><span class="stage-note" id="stageNote">Vorne · Freie Platzierung</span><div class="zoom" aria-label="Ansicht vergrößern"><button id="zoomOut" aria-label="Verkleinern">−</button><span id="zoomLabel">100 %</span><button id="zoomIn" aria-label="Vergrößern">+</button></div></div><div class="stage-bottom"><div class="views" id="viewButtons" aria-label="Ansichten"></div><div class="view-actions"><button id="autoZoom" aria-label="Automatisch zum gewählten Motiv zoomen" aria-pressed="true">Auto-Zoom</button><button id="zoomReset" aria-label="Gesamtansicht">Gesamtansicht</button><button id="downloadPreview">↓ Vorschau (PNG)</button><p id="panHint" class="pan-hint help" hidden>Ziehe eine freie Fläche, um die Ansicht zu verschieben.</p></div></div></section>
-<aside id="motifPanel" class="panel panel-body" aria-label="Motiv und Anfrage"><p class="eyebrow">Gestaltung</p><h2>Motiv bearbeiten</h2><div id="templateSlots" class="template-slots" hidden><p id="templateSlotHelp"></p><div id="templateSlotButtons"></div></div><div id="empty" class="empty">Füge Text, ein eigenes Bild oder ein Motiv hinzu. Ziehe es auf der Vorschau an die gewünschte Stelle.</div>
+<aside id="motifPanel" class="panel panel-body" aria-label="Motiv und Anfrage"><p class="eyebrow">Gestaltung</p><h2>Motiv bearbeiten</h2><div id="templateSlots" class="template-slots" hidden><p id="templateSlotHelp"></p><div id="templateSlotButtons"></div></div><form id="personalLine" hidden><label class="form-label" id="lineLabel" for="lineText"></label><div class="part-row"><input id="lineText" required maxlength="80" style="flex:1;min-width:120px"><button type="submit" class="primary" id="lineInsert"></button></div></form><div id="empty" class="empty">Füge Text, ein eigenes Bild oder ein Motiv hinzu. Ziehe es auf der Vorschau an die gewünschte Stelle.</div>
 <div id="editor" hidden><div class="fields"><div class="field full" id="textField"><label class="form-label" for="textValue">Text</label><textarea id="textValue" rows="2" maxlength="160"></textarea></div><div class="field full" id="fontField"><label class="form-label" for="font">Schriftart</label><select id="font"><option value="Arial">Modern · Arial</option><option value="Georgia">Klassisch · Georgia</option><option value="Impact">Markant · Impact</option><option value="Verdana">Klar · Verdana</option><option value="Courier New">Mono · Courier New</option><option value="Trebuchet MS">Sportlich · Trebuchet</option></select></div><div class="field" id="colorField"><label class="form-label" for="ink">Motivfarbe</label><input id="ink" type="color" value="#ffffff"></div><div class="field" id="weightField"><label class="form-label" for="weight">Schriftstil</label><select id="weight"><option value="normal">Normal</option><option value="bold">Fett</option><option value="italic">Kursiv</option><option value="bold italic">Fett kursiv</option></select></div><div class="field full image-tools" id="imageTools" hidden><button id="openArtEditor" type="button" class="wide art-edit-button">Bild bearbeiten / freistellen</button>
 <div class="field"><label class="form-label" for="imageShape">Bildform</label><select id="imageShape"><option value="rect">Original / Rechteck</option><option value="rounded">Abgerundetes Rechteck</option><option value="circle">Kreis</option><option value="oval">Oval</option><option value="triangle">Dreieck</option><option value="diamond">Raute</option><option value="hexagon">Sechseck</option><option value="star">Stern</option><option value="heart">Herz</option><option value="paw">Pfote</option></select></div>
 <div class="fields image-size-fields"><div class="field"><label class="form-label" for="imageWidth">Breite <output id="imageWidthLabel"></output></label><input id="imageWidth" type="range" min=".005" max="1" step=".005"></div><div class="field"><label class="form-label" for="imageHeight">Höhe <output id="imageHeightLabel"></output></label><input id="imageHeight" type="range" min=".005" max="1" step=".005"></div></div>
@@ -97,6 +108,14 @@
 <dialog id="artBackgroundDialog" class="commerce-dialog" aria-labelledby="artBackgroundTitle"><div class="cart-head"><h2 id="artBackgroundTitle">Hintergründe &amp; Muster</h2><button id="artBackgroundClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle zwei Farben und ein Muster. Es wird als eigene, frei bearbeitbare Ebene hinter deine Motive gelegt.</p><div class="art-color-row"><label for="artLayerBase">Grundfarbe</label><input id="artLayerBase" type="color" value="#141414"></div><div class="art-color-row"><label for="artLayerAccent">Musterfarbe</label><input id="artLayerAccent" type="color" value="#d9b65d"></div><div id="artLayerPatterns" class="art-pattern-grid art-pattern-large"></div></dialog>
 
 <dialog id="templateDialog" class="template-dialog" aria-labelledby="templateTitle"><div class="cart-head"><h2 id="templateTitle">Designvorlagen</h2><button id="templateClose" type="button" aria-label="Schließen">✕</button></div><p class="help">Wähle eine Illustration. Eigene Fotos, Texte und Formen kannst du als separate Ebenen ergänzen.</p><div class="template-controls"><label for="templateCategory">Thema</label><select id="templateCategory"></select><label for="templateSearch">Designs suchen <input id="templateSearch" type="search" placeholder="z. B. Weihnachten, Katze, JGA"></label><label for="templatePrimary">Hauptfarbe <input id="templatePrimary" type="color" value="#ffffff"></label><label for="templateAccent">Akzentfarbe <input id="templateAccent" type="color" value="#e7b655"></label></div><div id="templateCards" class="template-grid"></div></dialog>
+<dialog id="partDialog" aria-labelledby="partTitle">
+ <h2 id="partTitle"></h2><p id="partHint"></p>
+ <div class="part-row"><button type="button" id="partRect"></button><button type="button" id="partOval"></button><button type="button" id="partFree"></button></div>
+ <canvas id="partCanvas" width="640" height="640" tabindex="0"></canvas>
+ <div class="part-row"><button type="button" class="primary" id="partPhoto"></button><button type="button" id="partClear"></button><input id="partColor" type="color" value="#ebc36a"><button type="button" id="partTint"></button></div>
+ <div class="part-row"><input id="partText" maxlength="60"><button type="button" id="partWrite"></button><button type="button" id="partCancel"></button></div>
+ <p role="status" id="partStatus"></p>
+</dialog>
 <dialog id="motifDialog"><h2 id="motifTitle">Motive</h2><div id="motifFilter"><label class="form-label" for="motifSearch">Motive suchen</label><input id="motifSearch" type="search" placeholder="Herz, Stern, Pfote …"><div class="art-color-row"><label for="motifColor">Motivfarbe</label><input id="motifColor" type="color" value="#ffffff"></div></div><div class="palette motif-library" id="motifButtons"></div><button id="closeMotifs" class="wide">Schließen</button></dialog>
 
 <dialog id="cartDialog" class="commerce-dialog" aria-labelledby="cartTitle"><div class="cart-head"><h2 id="cartTitle">Dein Warenkorb</h2><button id="cartClose" aria-label="Warenkorb schließen">✕</button></div><div id="cartItems" class="cart-items"></div><div class="cart-total"><span id="cartQty">0 Stück</span><strong id="cartSubtotal">–</strong></div><p class="help">Richtpreise inkl. gesetzl. MwSt. und Textildruck. Druckumfang, Versandkosten, Verfügbarkeit und Lieferzeit werden vor einem verbindlichen Kauf bestätigt.</p><div class="cart-controls"><button id="cartExport">Warenkorb speichern (JSON)</button><button id="cartImport">Warenkorb öffnen</button></div><p class="notice-box" id="cartColorNotice" role="status" hidden></p><button id="cartCheckout" class="primary wide">Weiter zur Anfrage</button></dialog>
@@ -443,7 +462,15 @@ function imagePath(g,kind,w,h){
  }
  g.closePath()
 }
+function validPhotoFrame(f){
+ const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+ return !!f&&Number.isInteger(f.art)&&inRange(f.art,0,141)&&['print','rect','oval','free'].includes(f.kind)
+  &&Array.isArray(f.box)&&f.box.length===5&&f.box.every((v,i)=>i===4?inRange(v,-180,180):inRange(v,i<2?0:1,320))
+  &&(f.base==null||(typeof f.base==='string'&&f.base.length<=650000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(f.base)))
+  &&(f.kind==='free'?(Array.isArray(f.points)&&f.points.length>=6&&f.points.length<=1024&&f.points.length%2===0&&f.points.every(v=>inRange(v,0,320))):f.points==null)
+}
 function imageGeometry(o,w,h,iw,ih){
+ if(o.photoFrame){w*=o.photoFrame.box[2]/320;h*=o.photoFrame.box[3]/320}
  let sw=iw,sh=ih,sx=0,sy=0,dw=w,dh=h;
  if(o.imageFit==='cover'){
   const dst=w/h,src=iw/ih;
@@ -454,10 +481,35 @@ function imageGeometry(o,w,h,iw,ih){
  }
  return {sx,sy,sw,sh,dw,dh}
 }
+// Keep the full resolution upload separate from the template and its editable crop.
+let frameBuffer;
+function drawPhotoFrame(g,o,im,w,h){
+ const f=o.photoFrame,id=f.art,page=loadImage(f.base||'ink-'+Math.floor(id/16)+'.webp');
+ if(!page.complete||!page.naturalWidth)return;
+ const [cx,cy,bw,bh,angle]=f.box,q=imageGeometry(o,w,h,im.naturalWidth,im.naturalHeight);
+ const paint=(ctx,W,H)=>ctx.drawImage(im,q.sx,q.sy,q.sw,q.sh,-W/2,-H/2,W,H);
+ const tile=(ctx,x,y,W,H)=>f.base?ctx.drawImage(page,x,y,W,H):ctx.drawImage(page,(id%4)*320,Math.floor(id/4)%4*320,320,320,x,y,W,H);
+ if(f.kind==='print'){
+  const side=Math.min(4096,Math.max(320,Math.ceil(Math.max(w,h)*(g.getTransform?Math.hypot(g.getTransform().a,g.getTransform().b):1))));
+  const c=frameBuffer??=document.createElement('canvas');
+  if(c.width!==side)c.width=c.height=side;
+  const t=c.getContext('2d');t.clearRect(0,0,side,side);t.save();smoothImages(t);t.translate(side/2,side/2);
+  paint(t,side*q.dw/w,side*q.dh/h);t.globalCompositeOperation='destination-in';tile(t,-side/2,-side/2,side,side);t.restore();
+  g.drawImage(c,-w/2,-h/2,w,h);return
+ }
+ g.save();g.scale(w/320,h/320);g.translate(-160,-160);
+ tile(g,0,0,320,320);
+ g.translate(cx,cy);g.rotate(angle*Math.PI/180);g.beginPath();
+ if(f.kind==='oval')g.ellipse(0,0,bw/2,bh/2,0,0,Math.PI*2);
+ else if(f.kind==='free'){for(let i=0;i<f.points.length;i+=2){const x=f.points[i]-cx,y=f.points[i+1]-cy;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
+ else g.rect(-bw/2,-bh/2,bw,bh);
+ g.clip();if(id===7&&f.kind==='rect'){g.fillStyle='#fffaeb';g.fillRect(-bw/2,-bh/2,bw,bh)}
+ paint(g,q.dw*320/w,q.dh*320/h);g.restore()
+}
 function drawObject(g,o,a){
  const {w,h}=dims(g,o,a);g.save();g.translate(a.x+o.x*a.w,a.y+o.y*a.h);g.rotate(o.rotation*Math.PI/180);g.scale(o.flip?-1:1,1);g.globalAlpha=o.opacity;g.fillStyle=o.color;
  if(o.type==='text'){const t=textMetrics(g,o,w);g.font=(o.weight==='bold italic'?'italic bold':o.weight)+' '+t.fontSize+'px '+JSON.stringify(o.font);g.textAlign='center';g.textBaseline='middle';t.lines.forEach((s,i)=>g.fillText(s,0,(i-(t.lines.length-1)/2)*t.fontSize*1.12))}
- else if(o.type==='image'){const im=loadImage(o.src);if(im.complete&&im.naturalWidth){smoothImages(g);imagePath(g,o.imageShape||'rect',w,h);g.clip();const q=imageGeometry(o,w,h,im.naturalWidth,im.naturalHeight);g.drawImage(im,q.sx,q.sy,q.sw,q.sh,-q.dw/2,-q.dh/2,q.dw,q.dh)}}
+ else if(o.type==='image'){const im=loadImage(o.src);if(im.complete&&im.naturalWidth){smoothImages(g);imagePath(g,o.imageShape||'rect',w,h);g.clip();if(o.photoFrame)drawPhotoFrame(g,o,im,w,h);else {const q=imageGeometry(o,w,h,im.naturalWidth,im.naturalHeight);g.drawImage(im,q.sx,q.sy,q.sw,q.sh,-q.dw/2,-q.dh/2,q.dw,q.dh)}}}
  else drawShape(g,o.shape,w,h);g.restore();return {w,h};
 }
 // The design always uses 600 logical units. The actual canvas is rendered at 2x or
@@ -567,7 +619,7 @@ function setImageShape(o,shape){
 }
 function resetImage(o){
  const width=Math.min(o.scale,1,o.aspect||1);
- o.scale=clamp(width,MIN_SCALE,1);delete o.heightScale;delete o.imageShape;delete o.imageFit;delete o.cropX;delete o.cropY;delete o.cropZoom;delete o.lockRatio;
+ o.scale=clamp(width,MIN_SCALE,1);delete o.photoFrame;delete o.heightScale;delete o.imageShape;delete o.imageFit;delete o.cropX;delete o.cropY;delete o.cropZoom;delete o.lockRatio;
  bounded(o)
 }
 function addObject(data){transact(()=>{
@@ -738,6 +790,7 @@ $('addShape').onclick=()=>showPalette(false);$('addTemplate').onclick=()=>showPa
 function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
 async function decode(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
 async function decodeProjectImage(o){
+ if(o.photoFrame){const key=o.photoFrame.base||'ink-'+Math.floor(o.photoFrame.art/16)+'.webp';if(!imgCache.has(key))imgCache.set(key,await decode(key))}
  const im=await decode(o.src);if(im.naturalWidth*im.naturalHeight>50000000)throw Error('Bild zu groß.');o.aspect=im.naturalWidth/im.naturalHeight;o.pixelWidth=im.naturalWidth;o.pixelHeight=im.naturalHeight;imgCache.set(o.src,im);
  if(o.originalSrc){const raw=await decode(o.originalSrc);if(raw.naturalWidth*raw.naturalHeight>50000000)throw Error('Originalbild ist zu groß.');o.originalPixelWidth=raw.naturalWidth;o.originalPixelHeight=raw.naturalHeight}
 }
@@ -760,6 +813,7 @@ function sanitizeProject(raw){
   if(o.originalSrc!=null&&o.originalSrc!==o.src){if(typeof o.originalSrc!=='string'||o.originalSrc.length>17000000||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(o.originalSrc))throw Error('Ungültige Originaldatei.');obj.originalSrc=o.originalSrc;obj.originalName=String(o.originalName||o.name||'Bild').slice(0,120);obj.originalPixelWidth=n(o.originalPixelWidth,0,0,50000);obj.originalPixelHeight=n(o.originalPixelHeight,0,0,50000)}
 
   if(o.heightScale!=null)obj.heightScale=n(o.heightScale,obj.scale,MIN_SCALE,1);
+  if(o.photoFrame!=null){const f=o.photoFrame;if(validPhotoFrame(f))obj.photoFrame={art:f.art,kind:f.kind,box:[...f.box],points:f.points?.slice(),...(f.base?{base:f.base}:{})}}
   if(IMAGE_SHAPES.includes(o.imageShape))obj.imageShape=o.imageShape;
   if(IMAGE_FITS.includes(o.imageFit))obj.imageFit=o.imageFit;
   if(o.cropX!=null)obj.cropX=n(o.cropX,.5,0,1);if(o.cropY!=null)obj.cropY=n(o.cropY,.5,0,1);
@@ -786,8 +840,8 @@ if(typeof window!=='undefined'){
 }
 </script>
 <script src="studio-image-tools.js?v=3"></script>
-<script src="studio-image-editor.js?v=4"></script>
-<script src="studio-templates.js?v=7"></script>
+<script src="studio-image-editor.js?v=5"></script>
+<script src="studio-templates.js?v=8"></script>
 <script src="studio-commerce.js?v=art4"></script>
 </body></html>
 

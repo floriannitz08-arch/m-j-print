@@ -16,6 +16,13 @@ const specialName=p=>p.specialColor??colors[p.color];
 const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
 const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
 const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield','arrow','sparkle','sun','moon','leaf','flower','ring','frame','check','ribbon','burst','hex','plus','cross','play','bars','music','pin','cloud','flame','infinity','heartOutline','doubleHeart','paw','bone','starOutline','butterfly','bow','smile','ball','anchor','feather','raindrop','daisy','speech','gift','butterflySmall','triangle','badge','laurel','eye','tree','snowflake','coffee','beer','car','bike','gamepad','dumbbell','globe','book','camera','gradCap','cat','dog','pumpkin','fish','rocket','tent','pizza','skull','headphones','peace','rainbow','egg'];
+function validPhotoFrame(f){
+ const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+ return !!f&&Number.isInteger(f.art)&&inRange(f.art,0,141)&&['print','rect','oval','free'].includes(f.kind)
+  &&Array.isArray(f.box)&&f.box.length===5&&f.box.every((v,i)=>i===4?inRange(v,-180,180):inRange(v,i<2?0:1,320))
+  &&(f.base==null||(typeof f.base==='string'&&f.base.length<=650000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(f.base)))
+  &&(f.kind==='free'?(Array.isArray(f.points)&&f.points.length>=6&&f.points.length<=1024&&f.points.length%2===0&&f.points.every(v=>inRange(v,0,320))):f.points==null)
+}
 const imageShapes=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart','paw'];
 const imageFits=['stretch','cover','contain'];
 const LIMIT=30*1024*1024;
@@ -66,6 +73,8 @@ export function validateQuote(raw){
      }
      // Independent image geometry and non-destructive crop metadata must survive the email attachment.
      if(o.heightScale!=null){assert(finite(o.heightScale,.005,1),'Ungültige Bildhöhe.');obj.heightScale=o.heightScale}
+     if(o.photoFrame!=null)assert(validPhotoFrame(o.photoFrame),'Ungültiger Motivbereich.');
+     if(o.photoFrame!=null){const f=o.photoFrame;if(validPhotoFrame(f))obj.photoFrame={art:f.art,kind:f.kind,box:[...f.box],points:f.points?.slice(),...(f.base?{base:f.base}:{})}}
      if(o.imageShape!=null){assert(imageShapes.includes(o.imageShape),'Ungültige Bildform.');obj.imageShape=o.imageShape}
      if(o.imageFit!=null){assert(imageFits.includes(o.imageFit),'Ungültiger Bildausschnitt.');obj.imageFit=o.imageFit}
      if(obj.imageShape==='circle'){assert(obj.heightScale!=null&&Math.abs(obj.scale-obj.heightScale)<1e-8,'Kreis muss gleich hohe und breite Maße haben.')}

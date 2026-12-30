@@ -108,6 +108,12 @@ test('image edit metadata survives quote validation and original image remains u
  for(const [key,value] of [['heightScale',0],['heightScale',2],['imageShape','unknown'],['imageFit','bad'],['cropX',2],['cropY',-1],['cropZoom',5],['lockRatio','true'],['imageShape','circle']]){
   raw.items[0].objects.front=[{...image,[key]:value}];assert.throws(()=>validateQuote(raw),undefined,key);
  }
+ const photoFrame={art:7,kind:'rect',box:[152,135,214,199,-8.1]};
+ raw.items[0].objects.front=[{...image,photoFrame}];
+ assert.deepEqual(validateQuote(raw).items[0].objects.front[0].photoFrame.box,photoFrame.box);
+ for(const invalid of [{art:-1},{kind:'free',points:[-2,0]},{box:[1,1,0,0,0]},{kind:'invalid'}]){
+  raw.items[0].objects.front=[{...image,photoFrame:{...photoFrame,...invalid}}];assert.throws(()=>validateQuote(raw));
+ }
  raw.items[0].objects.front=[{...image,imageShape:'paw'}];assert.equal(validateQuote(raw).items[0].objects.front[0].imageShape,'paw');
  raw.items[0].objects.front=[{...image,imageShape:'circle',heightScale:.4}];assert.equal(validateQuote(raw).items[0].objects.front[0].imageShape,'circle');
 });

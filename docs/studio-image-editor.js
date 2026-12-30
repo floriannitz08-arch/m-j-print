@@ -153,6 +153,11 @@
    if(src!==s.originalSrc)Object.assign(data,{originalSrc:s.originalSrc,originalName:s.originalName,originalPixelWidth:s.originalW,originalPixelHeight:s.originalH});
    imgCache.set(src,im);
    if(s.data.targetId){const o=state.objects[s.data.targetView]?.find(v=>v.id===s.data.targetId);if(!o)throw Error('Motiv nicht gefunden.');transact(()=>{delete o.originalSrc;delete o.originalName;delete o.originalPixelWidth;delete o.originalPixelHeight;Object.assign(o,data);
+    if(s.data.newFrame||s.data.replaceArt||s.data.pawPhoto){
+     delete o.photoFrame;
+     if(s.data.newFrame)o.photoFrame=s.data.newFrame;
+     Object.assign(o,{imageShape:'rect',imageFit:'cover',cropX:.5,cropY:.5,cropZoom:1,lockRatio:true})
+    }
     if(s.data.pawPhoto)Object.assign(o,{imageShape:'paw',imageFit:'cover',cropX:.5,cropY:.5,cropZoom:1,lockRatio:true});
     bounded(o);if(active()===o)focusSelection(o)});if(s.data.templateSlot)window.mjTemplatePhotoDone?.(s.data.templateSlot,o.id)}
    else {const {templateSlot,...slot}=s.data;const geometry=templateSlot?{id:uid(),x:slot.x,y:slot.y,scale:slot.scale,heightScale:slot.heightScale,imageShape:slot.imageShape,imageFit:'cover'}:{scale:s.data.scale??.65};addObject({...data,...geometry});if(templateSlot)window.mjTemplatePhotoDone?.(templateSlot,active()?.id)}
