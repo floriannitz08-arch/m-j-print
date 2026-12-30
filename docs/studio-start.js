@@ -40,7 +40,7 @@ function startRender(){
  const title=category==='Alle'?local('Alle Designs','All designs','Alle designs'):tr(category);
  el('stylesTitle').textContent=title;
  document.title=title+' | M&J Print';
- el('previewNote').textContent=prod.key==='t-shirt'?'':local('Vorschau auf schwarzem T-Shirt. Im Designer siehst du dein gewähltes Textil.','Preview on a black T-shirt. Your selected garment appears in the designer.','Eksempel på sort T-shirt. Se dit valgte tekstil i designeren.');
+ el('previewNote').textContent=['t-shirt','hoodie','poloshirt'].includes(prod.key)?'':local('Vorschau auf schwarzem T-Shirt. Im Designer siehst du dein gewähltes Textil.','Preview on a black T-shirt. Your selected garment appears in the designer.','Eksempel på sort T-shirt. Se dit valgte tekstil i designeren.');
  el('stylePrice').textContent=startPrice(prod);
  el('related').replaceChildren();
  for(const cat of ['Alle','Haustiere','Paare','Familie','Verein & Sport','Geburtstag','Natur & Freizeit','Lustige Sprüche','Hobbys'].filter(v=>v!==category)){
@@ -65,7 +65,8 @@ function startRender(){
   a.className='style-card';a.href=startUrl()+'&vorlage='+encodeURIComponent(startSlug(name));
   picture.className='style-preview';picture.setAttribute('aria-hidden','true');picture.dataset.action=local('Jetzt gestalten','Customise','Tilpas');
   const id=startStyles[i][3];
-  picture.style.backgroundImage='url(rack-'+Math.floor(id/16)+'.webp)';
+  const rackPrefix=['hoodie','poloshirt'].includes(prod.key)?prod.key+'-':'';
+  picture.style.backgroundImage='url(rack-'+rackPrefix+Math.floor(id/16)+'.webp)';
   picture.style.backgroundSize='400% 400%';
   picture.style.backgroundPosition=((id%4)/3*100)+'% '+(Math.floor(id/4)%4/3*100)+'%';
   label.textContent=tr(name);meta.className='meta';
