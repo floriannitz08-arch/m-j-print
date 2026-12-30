@@ -42,6 +42,15 @@
  }
  function valid(){return selection&&selection.state===state&&selection.product===state.product&&selection.view===state.view&&current().some(o=>selection.ids.includes(o.id))}
  function slotDisplay(){
+  const o=active();
+  if(o?.type==='image'&&(o.imageShape==='paw'||o.name==='Forest Tracks.png')){
+   $('templateSlots').hidden=false;
+   $('templateSlotHelp').textContent=tr('Dein Foto füllt die Pfote. Nach dem Übernehmen kannst du den Ausschnitt verschieben und vergrößern.');
+   const b=document.createElement('button');b.type='button';
+   b.textContent=tr(o.imageShape==='paw'?'Foto in der Pfote wechseln':'Pfote mit eigenem Foto füllen');
+   b.onclick=()=>{chosen={pawId:o.id,view:state.view};$('templateFile').click()};
+   $('templateSlotButtons').replaceChildren(b);return
+  }
   const show=valid()&&selection.slots.length>0;$('templateSlots').hidden=!show;$('templateSlotButtons').replaceChildren();if(!show)return;
   $('templateSlotHelp').textContent=tr('Du kannst das Motiv bearbeiten oder durch dein eigenes Bild ersetzen.');
   for(const [i,s] of selection.slots.entries()){const b=document.createElement('button');const filled=current().some(o=>o.id===s.layer);b.type='button';b.textContent=filled?tr('Foto ersetzen')+' '+(i+1):tr('Foto hinzufügen')+' '+(i+1);b.onclick=()=>{chosen={selection,index:i};$('templateFile').click()};$('templateSlotButtons').append(b)}
@@ -63,7 +72,7 @@
    const slot=slots[pi],v=base({...slot,...pictures[pi++]});delete v.print;delete v.ink;slot.layer=v.id;return v
   });
   transact(()=>{current().push(...ordered);state.selected=slots[0]?.layer||null;preview=false;resetView()});
-  const photoSlots=t[3]?Array.from({length:t[3]},(_,i)=>({...slots[0],layer:null,x:slots[0].x+(t[3]===2?(i?1:-1)*slots[0].scale*.23:0),y:slots[0].y+slots[0].heightScale*.32,scale:slots[0].scale*.4,heightScale:slots[0].scale*.4,imageShape:'circle'})):slots;
+  const photoSlots=t[2][0].print===12?[]:t[3]?Array.from({length:t[3]},(_,i)=>({...slots[0],layer:null,x:slots[0].x+(t[3]===2?(i?1:-1)*slots[0].scale*.23:0),y:slots[0].y+slots[0].heightScale*.32,scale:slots[0].scale*.4,heightScale:slots[0].scale*.4,imageShape:'circle'})):slots;
   selection={state,product:state.product,view:state.view,ids:ordered.map(l=>l.id),slots:photoSlots};slotDisplay();dialog.close();
   notify('Vorlage eingefügt. Alle Ebenen sind einzeln bearbeitbar.')
   }catch(e){notify('Bild konnte nicht verarbeitet werden.')}finally{loading=false}
@@ -75,7 +84,15 @@
  $('templateCategory').value='Alle';
  $('addTemplate').onclick=()=>{$('templatePrimary').value=state.color===1?'#202020':'#ffffff';$('templateAccent').value='#e7b655';$('templateCategory').value='Alle';$('templateSearch').value='';build();dialog.showModal()};$('templateClose').onclick=()=>dialog.close();
  $('templateCategory').onchange=$('templateSearch').oninput=$('templatePrimary').oninput=$('templateAccent').oninput=build;
- $('templateFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!chosen||chosen.selection!==selection||!valid())return;const s=selection.slots[chosen.index];pending={...s,templateSlot:chosen.index+1};if(s.layer&&current().some(o=>o.id===s.layer)){pending.targetId=s.layer;pending.targetView=state.view}await $('imageInput').onchange({target:{files:[f],value:''}});pending=null};
+ $('templateFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!chosen)return;
+  if(chosen.pawId){
+   const {pawId,view}=chosen;chosen=null;
+   if(active()?.id!==pawId||view!==state.view)return;
+   pending={targetId:pawId,targetView:view,pawPhoto:true};
+   try{await $('imageInput').onchange({target:{files:[f],value:''}})}finally{pending=null}
+   return
+  }
+  if(chosen.selection!==selection||!valid())return;const s=selection.slots[chosen.index];pending={...s,templateSlot:chosen.index+1};if(s.layer&&current().some(o=>o.id===s.layer)){pending.targetId=s.layer;pending.targetView=state.view}await $('imageInput').onchange({target:{files:[f],value:''}});pending=null};
  window.mjTakeTemplateSlot=()=>{const p=pending;pending=null;return p};
  window.mjTemplatePhotoDone=(index,id)=>{if(valid()&&selection.slots[index-1]){selection.slots[index-1].layer=id;if(!selection.ids.includes(id))selection.ids.push(id);slotDisplay()}};
  window.mjUpdateTemplateSlots=slotDisplay;

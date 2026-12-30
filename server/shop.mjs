@@ -16,7 +16,7 @@ const specialName=p=>p.specialColor??colors[p.color];
 const priceGuide=[1795,1795,2495,3995,4795,3295],sizes=['XS','S','M','L','XL','XXL','3XL'];
 const sides=['front','back','left','right'],fonts=['Arial','Georgia','Impact','Verdana','Courier New','Trebuchet MS'];
 const shapes=['heart','star','bolt','mountain','circle','diamond','crown','wave','shield','arrow','sparkle','sun','moon','leaf','flower','ring','frame','check','ribbon','burst','hex','plus','cross','play','bars','music','pin','cloud','flame','infinity','heartOutline','doubleHeart','paw','bone','starOutline','butterfly','bow','smile','ball','anchor','feather','raindrop','daisy','speech','gift','butterflySmall','triangle','badge','laurel','eye','tree','snowflake','coffee','beer','car','bike','gamepad','dumbbell','globe','book','camera','gradCap','cat','dog','pumpkin','fish','rocket','tent','pizza','skull','headphones','peace','rainbow','egg'];
-const imageShapes=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart'];
+const imageShapes=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart','paw'];
 const imageFits=['stretch','cover','contain'];
 const LIMIT=30*1024*1024;
 const hash=value=>createHash('sha256').update(String(value)).digest('hex');

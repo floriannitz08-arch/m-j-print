@@ -54,7 +54,7 @@
 <div class="stage"><div class="canvas-wrap"><canvas id="canvas" width="600" height="600" tabindex="0" aria-label="Gestaltungsvorschau. Gewähltes Motiv mit Pfeiltasten verschieben, Entfernen löscht das Motiv."></canvas></div><span class="stage-note" id="stageNote">Vorne · Freie Platzierung</span><div class="zoom" aria-label="Ansicht vergrößern"><button id="zoomOut" aria-label="Verkleinern">−</button><span id="zoomLabel">100 %</span><button id="zoomIn" aria-label="Vergrößern">+</button></div></div><div class="stage-bottom"><div class="views" id="viewButtons" aria-label="Ansichten"></div><div class="view-actions"><button id="autoZoom" aria-label="Automatisch zum gewählten Motiv zoomen" aria-pressed="true">Auto-Zoom</button><button id="zoomReset" aria-label="Gesamtansicht">Gesamtansicht</button><button id="downloadPreview">↓ Vorschau (PNG)</button><p id="panHint" class="pan-hint help" hidden>Ziehe eine freie Fläche, um die Ansicht zu verschieben.</p></div></div></section>
 <aside id="motifPanel" class="panel panel-body" aria-label="Motiv und Anfrage"><p class="eyebrow">Gestaltung</p><h2>Motiv bearbeiten</h2><div id="templateSlots" class="template-slots" hidden><p id="templateSlotHelp"></p><div id="templateSlotButtons"></div></div><div id="empty" class="empty">Füge Text, ein eigenes Bild oder ein Motiv hinzu. Ziehe es auf der Vorschau an die gewünschte Stelle.</div>
 <div id="editor" hidden><div class="fields"><div class="field full" id="textField"><label class="form-label" for="textValue">Text</label><textarea id="textValue" rows="2" maxlength="160"></textarea></div><div class="field full" id="fontField"><label class="form-label" for="font">Schriftart</label><select id="font"><option value="Arial">Modern · Arial</option><option value="Georgia">Klassisch · Georgia</option><option value="Impact">Markant · Impact</option><option value="Verdana">Klar · Verdana</option><option value="Courier New">Mono · Courier New</option><option value="Trebuchet MS">Sportlich · Trebuchet</option></select></div><div class="field" id="colorField"><label class="form-label" for="ink">Motivfarbe</label><input id="ink" type="color" value="#ffffff"></div><div class="field" id="weightField"><label class="form-label" for="weight">Schriftstil</label><select id="weight"><option value="normal">Normal</option><option value="bold">Fett</option><option value="italic">Kursiv</option><option value="bold italic">Fett kursiv</option></select></div><div class="field full image-tools" id="imageTools" hidden><button id="openArtEditor" type="button" class="wide art-edit-button">Bild bearbeiten / freistellen</button>
-<div class="field"><label class="form-label" for="imageShape">Bildform</label><select id="imageShape"><option value="rect">Original / Rechteck</option><option value="rounded">Abgerundetes Rechteck</option><option value="circle">Kreis</option><option value="oval">Oval</option><option value="triangle">Dreieck</option><option value="diamond">Raute</option><option value="hexagon">Sechseck</option><option value="star">Stern</option><option value="heart">Herz</option></select></div>
+<div class="field"><label class="form-label" for="imageShape">Bildform</label><select id="imageShape"><option value="rect">Original / Rechteck</option><option value="rounded">Abgerundetes Rechteck</option><option value="circle">Kreis</option><option value="oval">Oval</option><option value="triangle">Dreieck</option><option value="diamond">Raute</option><option value="hexagon">Sechseck</option><option value="star">Stern</option><option value="heart">Herz</option><option value="paw">Pfote</option></select></div>
 <div class="fields image-size-fields"><div class="field"><label class="form-label" for="imageWidth">Breite <output id="imageWidthLabel"></output></label><input id="imageWidth" type="range" min=".005" max="1" step=".005"></div><div class="field"><label class="form-label" for="imageHeight">Höhe <output id="imageHeightLabel"></output></label><input id="imageHeight" type="range" min=".005" max="1" step=".005"></div></div>
 <label class="image-check"><input id="imageLock" type="checkbox"> <span>Seitenverhältnis beibehalten</span></label>
 <p class="help">Ziehe an den acht Bildgriffen, um Kanten und Ecken einzeln zu ändern.</p>
@@ -104,7 +104,7 @@
 <dialog id="assistDialog" class="commerce-dialog" aria-labelledby="assistTitle"><div class="cart-head"><h2 id="assistTitle">Motiv-Assistent</h2><button id="assistClose" aria-label="Motiv-Assistent schließen">✕</button></div><p class="muted">Erstelle kostenlos drei grafische Motivvorschläge direkt auf deinem Gerät. Der Assistent kombiniert Vorlagen, Formen, Farben und deinen Text; er ist kein generatives KI-Modell.</p><label class="form-label" for="assistText">Text oder Thema</label><input id="assistText" maxlength="60" placeholder="z. B. Team Nord, Berge oder Liebe"><div class="form-grid" style="margin-top:10px"><div><label class="form-label" for="assistStyle">Stil</label><select id="assistStyle"><option value="badge">Emblem</option><option value="minimal">Minimal</option><option value="bold">Statement</option></select></div><div><label class="form-label" for="assistColor">Farbe</label><input id="assistColor" type="color" value="#d9b65d"></div></div><button class="primary wide" id="assistGenerate">Vorschläge erstellen</button><div class="assist-grid" id="assistGallery" style="margin-top:12px"></div><p class="help">Wähle einen Vorschlag, um ihn als Bildmotiv in dein Design einzufügen.</p></dialog>
 <input class="file-input" id="cartFile" type="file" accept=".json,application/json" tabindex="-1" aria-label="Warenkorbdatei">
 <noscript><p>Bitte JavaScript aktivieren, um das Designstudio zu verwenden.</p></noscript>
-<script src="studio-i18n.js?v=art10"></script>
+<script src="studio-i18n.js?v=art11"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -150,7 +150,7 @@ colors.forEach(c=>c[0]=tr(c[0]));for(const key of Object.keys(labels))labels[key
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const FREE_LAYOUT='free-v1',MIN_SCALE=.005;
-const IMAGE_SHAPES=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart'];
+const IMAGE_SHAPES=['rect','rounded','circle','oval','triangle','diamond','hexagon','star','heart','paw'];
 const IMAGE_FITS=['stretch','cover','contain'];
 const IMAGE_HANDLES=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
 const imageHeight=o=>o.heightScale??o.scale/(o.aspect||1);
@@ -424,6 +424,21 @@ function imagePath(g,kind,w,h){
  case 'hexagon':g.moveTo(-x/2,-y);g.lineTo(x/2,-y);g.lineTo(x,0);g.lineTo(x/2,y);g.lineTo(-x/2,y);g.lineTo(-x,0);break;
  case 'star':for(let i=0;i<10;i++){const t=-Math.PI/2+i*Math.PI/5,k=i%2?.42:1;const xx=Math.cos(t)*x*k,yy=Math.sin(t)*y*k;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}break;
  case 'heart':g.moveTo(0,y);g.bezierCurveTo(-x*.9,y*.1,-x*1.35,-y*.35,-x*.5,-y*.72);g.bezierCurveTo(-x*.25,-y*.9,0,-y*.55,0,-y*.35);g.bezierCurveTo(0,-y*.55,x*.25,-y*.9,x*.5,-y*.72);g.bezierCurveTo(x*1.35,-y*.35,x*.9,y*.1,0,y);break;
+ case 'paw': {
+  // A continuous photograph across the four toes and the central pad.
+  g.save();g.scale(w/320,h/320);g.translate(-160,-160);
+  for(const [cx,cy,angle] of [[51,132,-.23],[121,68,0],[207,68,0],[272,134,.23]]){
+   g.moveTo(cx+38*Math.cos(angle),cy+38*Math.sin(angle));
+   g.ellipse(cx,cy,38,56,angle,0,Math.PI*2);g.closePath()
+  }
+  g.moveTo(160,121);
+  g.bezierCurveTo(195,121,254,196,276,237);
+  g.bezierCurveTo(303,286,267,322,211,300);
+  g.bezierCurveTo(175,284,145,284,109,300);
+  g.bezierCurveTo(53,322,17,286,44,237);
+  g.bezierCurveTo(66,196,125,121,160,121);
+  g.restore();break;
+ }
  default:g.rect(-x,-y,w,h);break;
  }
  g.closePath()
@@ -771,8 +786,8 @@ if(typeof window!=='undefined'){
 }
 </script>
 <script src="studio-image-tools.js?v=3"></script>
-<script src="studio-image-editor.js?v=3"></script>
-<script src="studio-templates.js?v=6"></script>
+<script src="studio-image-editor.js?v=4"></script>
+<script src="studio-templates.js?v=7"></script>
 <script src="studio-commerce.js?v=art4"></script>
 </body></html>
 

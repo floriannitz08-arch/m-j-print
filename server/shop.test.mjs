@@ -108,6 +108,7 @@ test('image edit metadata survives quote validation and original image remains u
  for(const [key,value] of [['heightScale',0],['heightScale',2],['imageShape','unknown'],['imageFit','bad'],['cropX',2],['cropY',-1],['cropZoom',5],['lockRatio','true'],['imageShape','circle']]){
   raw.items[0].objects.front=[{...image,[key]:value}];assert.throws(()=>validateQuote(raw),undefined,key);
  }
+ raw.items[0].objects.front=[{...image,imageShape:'paw'}];assert.equal(validateQuote(raw).items[0].objects.front[0].imageShape,'paw');
  raw.items[0].objects.front=[{...image,imageShape:'circle',heightScale:.4}];assert.equal(validateQuote(raw).items[0].objects.front[0].imageShape,'circle');
 });
 test('five standard textile colours; MOQ of 10 across sizes and designs for a special colour and textile type',()=>{
