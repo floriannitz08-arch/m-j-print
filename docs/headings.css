@@ -1,0 +1,55 @@
+/* Centre titles in their own section, card or dialog. */
+body main .shop-occasions h2,
+body main .shop-heading h2,
+body main .contact-grid .panel h2,
+body main h2,
+body :is(h1,h2,h3,h4,h5,h6),
+body .eyebrow,
+body main .section > small,
+body main .panel > small {
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+body main .panel > small { display: block; }
+body main .shop-hero > div { align-items: center; }
+body main .shop-hero h1 { width: 100%; }
+body main .shop-hero .hero-actions { justify-content: center; }
+body main .shop-hero p { text-align: center; }
+
+/* Equal outside columns keep the title centred independently of the link. */
+body :is(.shop-heading,.heading) {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 2fr) 1fr;
+  align-items: center;
+}
+body :is(.shop-heading,.heading) > :is(h1,h2) { grid-column: 2; }
+body :is(.shop-heading,.heading) > a { justify-self: end; text-align: center; }
+@media (max-width: 850px) {
+  body :is(.shop-heading,.heading) { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  body :is(.shop-heading,.heading) > :is(h1,h2) { grid-column: 1; }
+  body :is(.shop-heading,.heading) > a { justify-self: center; }
+}
+
+body :is(.section-head,.workspace-head,.catalog-head,.detail-title) {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+body :is(.section-head,.workspace-head,.catalog-head,.detail-title) > :first-child {
+  flex: 0 0 100%;
+  min-width: 0;
+  text-align: center;
+}
+body .benefit > div { flex: 1; }
+body dialog :is(.cart-head,.art-head) {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  column-gap: 4px;
+}
+body dialog :is(.cart-head,.art-head) > :first-child {
+  grid-column: 2;
+  min-width: 0;
+  text-align: center;
+}
+body dialog :is(.cart-head,.art-head) > button { justify-self: end; }
